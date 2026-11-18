@@ -21,6 +21,8 @@ class MeetingDetail {
     this.interest,
     this.clubId,
     this.clubName,
+    this.status,
+    this.ownerId,
   });
   final String id;
   final String title;
@@ -43,6 +45,23 @@ class MeetingDetail {
   final String? interest;
   final String? clubId;
   final String? clubName;
+  final String? status;
+  final String? ownerId;
+  bool get registrationClosed =>
+      status != null &&
+      (status != 'recruiting' ||
+          (deadlineAt != null && !deadlineAt!.isAfter(_koreaNow())));
+  static DateTime _koreaNow() {
+    final now = DateTime.now().toUtc().add(const Duration(hours: 9));
+    return DateTime(
+      now.year,
+      now.month,
+      now.day,
+      now.hour,
+      now.minute,
+      now.second,
+    );
+  }
 
   static const sample = MeetingDetail(
     id: 'morning-walk',
@@ -105,11 +124,12 @@ class MeetingSnapshot {
   final List<MeetingComment> comments;
 
   MeetingSnapshot copy({
+    MeetingDetail? meeting,
     int? participants,
     MeetingRegistration? registration,
     List<MeetingComment>? comments,
   }) => MeetingSnapshot(
-    meeting: meeting,
+    meeting: meeting ?? this.meeting,
     participants: participants ?? this.participants,
     registration: registration ?? this.registration,
     comments: comments ?? this.comments,

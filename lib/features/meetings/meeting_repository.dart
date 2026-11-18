@@ -10,6 +10,9 @@ class MeetingRequestException implements Exception {
 
 /// Implement with the registration/comment API when its contract is available.
 abstract class MeetingRepository {
+  bool get isRemote => false;
+  bool get supportsComments => true;
+  Future<MeetingSnapshot> load(MeetingDetail meeting) async => read(meeting);
   List<MeetingSnapshot> get createdMeetings;
   Future<MeetingSnapshot> create(MeetingDraft draft);
   String get currentUserId;
@@ -26,7 +29,7 @@ abstract class MeetingRepository {
 }
 
 /// Explicit local demo storage. No timer or simulated HTTP success is used.
-class InMemoryMeetingRepository implements MeetingRepository {
+class InMemoryMeetingRepository extends MeetingRepository {
   InMemoryMeetingRepository({
     List<MeetingSnapshot> initial = const [],
     DateTime Function()? now,

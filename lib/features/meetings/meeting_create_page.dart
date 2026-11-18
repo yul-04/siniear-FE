@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../api/api_client.dart';
 import '../../design_system/design_system.dart';
 import '../explore/explore_data.dart';
 import '../explore/club_meetings_data.dart';
@@ -47,7 +48,9 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
     return null;
   }
 
-  bool get _locked => _busy || (_isClub && _club == null);
+  bool _uncertain = false;
+  bool get _apiMode => _repository?.isRemote == true;
+  bool get _locked => _busy || _uncertain || (_isClub && _club == null);
   late MeetingInterest? _interest = widget.initialDraft?.interest;
   late int? _capacity = widget.initialDraft?.capacity;
   late DateTime? _startDate = widget.initialDraft?.startAt;
@@ -62,6 +65,7 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
   bool _allowExit = false;
   Map<String, String> _errors = {};
   String? _requestError;
+  final _requestErrorKey = GlobalKey();
   final _keys = {
     for (final name in [
       'title',
@@ -123,7 +127,7 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
       update();
       _dirty = true;
       _requestError = null;
-      if (_submitted) _errors = _draft.validate(_now());
+      if (_submitted) _errors = _draft.validate(_now(), apiContract: _apiMode);
     });
   }
 
@@ -298,7 +302,7 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
     if (_locked) return;
     FocusManager.instance.primaryFocus?.unfocus();
     final draft = _draft;
-    final errors = draft.validate(_now());
+    final errors = draft.validate(_now(), apiContract: _apiMode);
     setState(() {
       _submitted = true;
       _errors = errors;
@@ -342,9 +346,18 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _requestError = error is MeetingRequestException
+          _uncertain = error is ApiException && error.uncertain;
+          _requestError = _uncertain
+              ? '게시 결과를 확인하지 못했어요. 중복 게시를 막기 위해 목록으로 돌아가 새로고침해 주세요.'
+              : error is MeetingRequestException
               ? error.message
               : '게시하지 못했어요. 입력한 내용을 확인하고 다시 시도해 주세요.';
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final target = _requestErrorKey.currentContext;
+          if (mounted && target != null) {
+            Scrollable.ensureVisible(target, alignment: 0.5);
+          }
         });
       }
     }
@@ -424,8 +437,10 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
                               style: SiniearTypography.formRegular,
                             ),
                             const SizedBox(height: 8),
-                            const Text(
-                              '이 동호회 회원만 참여할 수 있어요.',
+                            Text(
+                              _apiMode
+                                  ? '이 동호회의 일정으로 게시돼요.'
+                                  : '이 동호회 회원만 참여할 수 있어요.',
                               style: SiniearTypography.formRegular,
                             ),
                           ],
@@ -447,14 +462,16 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
                       textInputAction: TextInputAction.next,
                     ),
                     const SizedBox(height: 16),
-                    _PickerField(
-                      key: _keys['interest'],
-                      label: '관심사',
-                      value: _interest?.label ?? '산책 · 취미 · 운동 중 선택',
-                      onTap: _locked ? null : _interestPicker,
-                      error: _errors['interest'],
-                    ),
-                    const SizedBox(height: 16),
+                    if (!_apiMode) ...[
+                      _PickerField(
+                        key: _keys['interest'],
+                        label: '관심사',
+                        value: _interest?.label ?? '산책 · 취미 · 운동 중 선택',
+                        onTap: _locked ? null : _interestPicker,
+                        error: _errors['interest'],
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     _pair('start', '시작', _startDate, _startTime),
                     const SizedBox(height: 16),
                     _pair('end', '종료', _endDate, _endTime),
@@ -534,6 +551,7 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
                     if (_requestError != null) ...[
                       const SizedBox(height: 16),
                       Semantics(
+                        key: _requestErrorKey,
                         liveRegion: true,
                         child: Text(
                           _requestError!,

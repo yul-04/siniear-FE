@@ -18,6 +18,7 @@ class ExploreMeeting {
     required this.participants,
     required this.capacity,
     required this.district,
+    this.categoryLabel,
   });
 
   final String id;
@@ -28,8 +29,9 @@ class ExploreMeeting {
   final int participants;
   final int capacity;
   final String district;
+  final String? categoryLabel;
 
-  String get category => '${interest.label} · 모집 중';
+  String get category => categoryLabel ?? '${interest.label} · 모집 중';
   String get where => '$location · $participants명 참여 / $capacity명';
 
   bool matches(

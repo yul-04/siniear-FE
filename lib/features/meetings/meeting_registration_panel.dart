@@ -20,6 +20,7 @@ class MeetingRegistrationPanel extends StatelessWidget {
     final busy = controller.registrationBusy;
     final full = snapshot.participants >= snapshot.meeting.capacity;
     final started = snapshot.meeting.isStarted;
+    final closed = snapshot.meeting.registrationClosed;
     final title = busy
         ? (confirmed ? '취소 처리 중이에요' : '신청 중이에요')
         : confirmed
@@ -28,6 +29,8 @@ class MeetingRegistrationPanel extends StatelessWidget {
         ? '신청 취소됨'
         : started
         ? '이미 시작된 모임이에요'
+        : closed
+        ? '신청할 수 없는 모임이에요'
         : full
         ? '모집이 마감됐어요'
         : '아직 신청하지 않았어요';
@@ -73,7 +76,7 @@ class MeetingRegistrationPanel extends StatelessWidget {
             variant: confirmed || canceled || busy
                 ? SiniearButtonVariant.secondary
                 : SiniearButtonVariant.primary,
-            onPressed: busy || started || (!confirmed && full)
+            onPressed: busy || started || (!confirmed && (full || closed))
                 ? null
                 : confirmed
                 ? onCancel

@@ -8,6 +8,7 @@ class HomeData {
     required this.appointmentTime,
     required this.appointmentLocation,
     required this.recommendation,
+    this.hasRecommendation = true,
   });
 
   final String nickname;
@@ -17,6 +18,7 @@ class HomeData {
   final String appointmentTime;
   final String appointmentLocation;
   final MeetingSummary recommendation;
+  final bool hasRecommendation;
 
   static const sample = HomeData(
     nickname: '햇살산책',

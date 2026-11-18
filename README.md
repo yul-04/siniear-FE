@@ -4,6 +4,76 @@ Figma 디자인의 공통 테마와 위젯을 적용한 Flutter 프로젝트입�
 현재 앱 시작 화면은 Figma의 `01 · 메인 홈`입니다.
 공통 디자인 미리보기는 `/design-system` 경로로 유지합니다.
 
+## 실제 백엔드 연동
+
+기본 `flutter run`은 GCP 공동 테스트 API를 사용합니다. 디버그 기본 계정은 **member**입니다.
+홈 추천·오늘 참가 일정, 번개모임 탐색·검색·상세·작성, 동호회 일정 탐색·모임장 작성,
+내 참가 일정·신청·개별 취소를 서버 데이터에 연결했습니다.
+목록을 아래로 당겨 새로고침할 수 있습니다. 로딩·빈 목록·연결 오류를 구분하고,
+실패했을 때 Figma 예시 데이터를 실제 결과처럼 표시하지 않습니다.
+
+```powershell
+flutter run
+flutter run --dart-define=DEV_ACCOUNT=owner
+flutter run --dart-define=DEV_ACCOUNT=other
+flutter run --dart-define=DEV_ACCOUNT=unverified
+```
+
+`owner`는 본인이 개설한 그룹의 일정 작성 버튼을 확인하는 용도이며 전역 관리자가 아닙니다.
+`member`는 산책 참가 신청 이력과 미신청 독립 모임 추천을 확인하는 용도입니다.
+GCP 공동 계정은 기존 `seed_dev` 계정과 다릅니다. 인증에는 `user_id`, 본인 신청·추천 경로에는
+`senior_id`를 사용하며 `owner_id`도 `senior_id`와 비교합니다.
+
+주소·지역 표시를 바꾸려면 예시 설정을 복사해 사용합니다. 기존 설정 파일은 덮어쓰지 마세요.
+`config/api.local.json`은 Git 추적에서 제외했습니다.
+
+```powershell
+Copy-Item config/api.local.example.json config/api.local.json
+flutter run --dart-define-from-file=config/api.local.json
+```
+
+- `API_ORIGIN`: 공개 서버 origin. `/api`를 붙여도 중복하지 않지만 `/api/health` 전체 주소는 넣지 않습니다.
+- `DEV_ACCOUNT`: member / owner / other / unverified. **디버그 실행에서만** 공동 개발 계정을 기본 제공합니다.
+- `API_REGION_CODE` / `API_REGION_LABEL`: 기본 `11110` / `테스트 지역`. 코드와 화면 표시 이름을 분리합니다.
+- 별도 인증 연동 시 `API_TOKEN`, `API_SENIOR_ID`, 선택적으로 `API_USER_ID`를 지정합니다.
+  release/profile 실행에는 기본 개발 토큰을 주입하지 않습니다. 실제 로그인·토큰 갱신은 아직 없습니다.
+
+UI의 `참가 신청`·`게시하기`·`취소`를 누르면 공유 서버 데이터를 변경합니다.
+GET은 커서를 따라 모든 페이지를 읽고, 시각은 UTC 응답을 한국 시간으로 표시하며 생성 시 `+09:00`을 보냅니다.
+참가 신청 POST에는 본문 없이 `Idempotency-Key`를 보내며, 응답 유실 시 같은 작업 키로 재시도합니다.
+취소 DELETE에는 조회한 version을 `If-Match: "1"` 형태로 보냅니다.
+409이면 최신 상태를 읽어 보여주며 취소를 자동 재실행하지 않습니다.
+게시 응답이 불확실하면 중복 작성을 막고 목록에서 결과를 확인하도록 안내합니다.
+
+### 현재 API와 디자인의 차이
+
+- 독립 모임에는 관심사 필드가 없어 API 모드의 작성·번개모임 필터에서 관심사를 숨깁니다.
+- 동호회 가입·승인 목록 API는 없어 전체 그룹을 가입한 동호회로 간주하지 않습니다.
+  API 모드 동호회 탭은 실제 그룹과 일정을 표시하고, 운영 권한은 그룹 `owner_id`로 확인합니다.
+- 댓글 API는 **그룹 게시글**에 대한 API입니다. 일정 상세의 예시 댓글을 여기에 임의 연결하지 않으며
+  API 모드에서는 일정 댓글 입력을 숨깁니다. 게시판 화면 연동은 후속 작업입니다.
+- 회원 프로필·표시 이름 API가 없어 홈 인사말은 이름 대신 `회원`으로 표시합니다.
+- 안부전화는 예시 화면임을 표시하며 실제 예약·발신 API에 연결하지 않았습니다.
+
+Figma 예시 데이터로 실행하려면 아래 옵션을 사용합니다. 아래 화면별 설명의 고정 예시 데이터는 이 모드 기준입니다.
+
+```powershell
+flutter run --dart-define=USE_API=false
+flutter run --dart-define=USE_API=false --dart-define=DEMO_CLUB_LEADER=true
+```
+
+### 연동 검증
+
+```powershell
+flutter test --no-pub
+flutter test --no-pub --dart-define=LIVE_API=true test/api_live_test.dart
+```
+
+기본 테스트는 실제 GCP GET 스냅샷과 HTTP mock으로 인증·오류·커서·신청 재시도·버전 취소·작성 필드를 검증합니다.
+LIVE_API 테스트는 현재 서버의 GET만 실행하며 공유 데이터를 변경하지 않습니다.
+서버 쓰기 동작의 실제 성공 여부는 별도 공유 데이터 테스트가 필요합니다.
+브라우저 실행에는 서버 CORS 허용이 필요하며 Android 앱은 브라우저 CORS의 적용 대상이 아닙니다.
+
 ## 메인 홈
 
 [Figma 원본](https://www.figma.com/design/04kcBVydKhMUh9O0s2cP7p/?node-id=4-340)
@@ -81,7 +151,7 @@ API 연동 시 `meetings`와 `reportedTotal`을 함께 교체해야 합니다.
 모임장 예시 계정으로 실행하려면 아래 명령을 사용한 뒤 홈에서 모임 찾기 → 동호회로 이동합니다.
 
 ```sh
-flutter run --dart-define=DEMO_CLUB_LEADER=true
+flutter run --dart-define=USE_API=false --dart-define=DEMO_CLUB_LEADER=true
 ```
 
 이 옵션은 `ClubMeetingsData.leaderSample`을 넣는 개발용 미리보기입니다.
@@ -261,7 +331,7 @@ Figma 노드: 버튼 `3:31`, `3:33`, 입력창 `22:158`,
 [Figma 17](https://www.figma.com/design/04kcBVydKhMUh9O0s2cP7p/?node-id=53-395).
 
 모임장 계정의 동호회 탭에서 `＋ 동호회 모임 만들기`를 눌러 실행합니다.
-`flutter run --dart-define=DEMO_CLUB_LEADER=true`로 모임장 예시를 볼 수 있습니다.
+`flutter run --dart-define=USE_API=false --dart-define=DEMO_CLUB_LEADER=true`로 모임장 예시를 볼 수 있습니다.
 `/clubs/select`는 승인된 운영 동호회만 표시하며, 운영하는 동호회가 없으면
 16-1 안내에서 번개모임을 만들 수 있습니다. 동호회 찾아보기(18)는 준비 안내로 연결합니다.
 `/clubs/create`는 arguments에 동호회 ID를 받습니다.

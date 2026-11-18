@@ -46,10 +46,10 @@ class MeetingDraft {
   final String district;
   final String? clubId;
 
-  Map<String, String> validate(DateTime now) {
+  Map<String, String> validate(DateTime now, {bool apiContract = false}) {
     final errors = <String, String>{};
     if (title.trim().isEmpty) errors['title'] = '모임 이름을 입력해 주세요.';
-    if (interest == null || interest == MeetingInterest.all) {
+    if (!apiContract && (interest == null || interest == MeetingInterest.all)) {
       errors['interest'] = '관심사를 선택해 주세요.';
     }
     if (startAt == null) {
@@ -64,7 +64,7 @@ class MeetingDraft {
     }
     if (deadlineAt == null) {
       errors['deadline'] = '신청 마감 날짜와 시간을 선택해 주세요.';
-    } else if (!deadlineAt!.isAfter(now)) {
+    } else if (!apiContract && !deadlineAt!.isAfter(now)) {
       errors['deadline'] = '신청 마감은 현재 시각 이후로 설정해 주세요.';
     } else if (startAt != null && deadlineAt!.isAfter(startAt!)) {
       errors['deadline'] = '신청 마감은 시작 시각을 넘길 수 없어요.';
@@ -73,10 +73,21 @@ class MeetingDraft {
     if (capacity == null || capacity! < 1) {
       errors['capacity'] = '모집 인원은 1명 이상 선택해 주세요.';
     }
-    if (description.trim().isEmpty) {
+    if (!apiContract && description.trim().isEmpty) {
       errors['description'] = '모임 소개를 입력해 주세요.';
     } else if (description.characters.length > 5000) {
       errors['description'] = '모임 소개는 최대 5,000자까지 입력할 수 있어요.';
+    }
+    if (apiContract) {
+      if (title.trim().runes.length > 100) {
+        errors['title'] = '모임 이름은 최대 100자까지 입력할 수 있어요.';
+      }
+      if (location.trim().runes.length > 500) {
+        errors['location'] = '모임 장소는 최대 500자까지 입력할 수 있어요.';
+      }
+      if (description.trim().runes.length > 5000) {
+        errors['description'] = '모임 소개는 최대 5,000자까지 입력할 수 있어요.';
+      }
     }
     return errors;
   }

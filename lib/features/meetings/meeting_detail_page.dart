@@ -74,7 +74,11 @@ class _MeetingDetailPageState extends State<MeetingDetailPage> {
       case SiniearDestination.calls:
         Navigator.pushNamed(context, '/calls');
       case SiniearDestination.meetings:
-        _upcoming('내 모임');
+        if (_controller!.repository.isRemote) {
+          Navigator.pushNamed(context, '/my-meetings');
+        } else {
+          _upcoming('내 모임');
+        }
     }
   }
 
@@ -85,7 +89,8 @@ class _MeetingDetailPageState extends State<MeetingDetailPage> {
     FocusManager.instance.primaryFocus?.unfocus();
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => MeetingCancelDialog(meeting: widget.meeting),
+      builder: (_) =>
+          MeetingCancelDialog(meeting: _controller!.snapshot.meeting),
     );
     if (mounted && confirmed == true) {
       await _controller!.changeRegistration(cancel: true);
@@ -97,6 +102,32 @@ class _MeetingDetailPageState extends State<MeetingDetailPage> {
     listenable: _controller!,
     builder: (context, _) {
       final controller = _controller!;
+      if (controller.loading || controller.loadError != null) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('모임 상세')),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: controller.loading
+                  ? const CircularProgressIndicator()
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          controller.loadError!,
+                          style: SiniearTypography.regular,
+                        ),
+                        const SizedBox(height: 16),
+                        SiniearButton(
+                          label: '다시 불러오기',
+                          onPressed: controller.reload,
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        );
+      }
       final meeting = controller.snapshot.meeting;
       final participants = controller.snapshot.participants;
       final remaining = (meeting.capacity - participants).clamp(
@@ -222,7 +253,8 @@ class _MeetingDetailPageState extends State<MeetingDetailPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    MeetingComments(controller: controller),
+                    if (controller.repository.supportsComments)
+                      MeetingComments(controller: controller),
                     const SizedBox(height: 16),
                     MeetingRegistrationPanel(
                       controller: controller,

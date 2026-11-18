@@ -8,9 +8,16 @@ import '../meetings/meeting_detail_page.dart';
 import '../meetings/meeting_adapters.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key, this.data = HomeData.sample});
+  const HomePage({
+    super.key,
+    this.data = HomeData.sample,
+    this.onAppointments,
+    this.onRecommendation,
+  });
 
   final HomeData data;
+  final VoidCallback? onAppointments;
+  final VoidCallback? onRecommendation;
 
   void _showUpcoming(BuildContext context, String title) {
     ScaffoldMessenger.of(context)
@@ -26,6 +33,10 @@ class HomePage extends StatelessWidget {
       case SiniearDestination.home:
         break;
       case SiniearDestination.meetings:
+        if (onAppointments != null) {
+          onAppointments!();
+          return;
+        }
         _showSummary(
           context,
           title: '오늘의 약속',
@@ -96,6 +107,9 @@ class HomePage extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: ListView(
+              physics: onAppointments == null
+                  ? null
+                  : const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
               children: [
                 SiniearPageHeader(
@@ -117,14 +131,33 @@ class HomePage extends StatelessWidget {
                   onCalls: () => Navigator.pushNamed(context, '/calls'),
                 ),
                 const SizedBox(height: 24),
-                _Recommendation(
-                  meeting: data.recommendation,
-                  onMore: () => Navigator.pushNamed(context, '/explore'),
-                  onMeeting: () => MeetingDetailPage.open(
-                    context,
-                    detailFromRecommendation(data.recommendation),
+                if (data.hasRecommendation)
+                  _Recommendation(
+                    meeting: data.recommendation,
+                    onMore: () => Navigator.pushNamed(context, '/explore'),
+                    onMeeting:
+                        onRecommendation ??
+                        () => MeetingDetailPage.open(
+                          context,
+                          detailFromRecommendation(data.recommendation),
+                        ),
+                  )
+                else
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        '추천할 모임이 아직 없어요.',
+                        style: SiniearTypography.medium,
+                      ),
+                      const SizedBox(height: 16),
+                      SiniearButton(
+                        label: '모임 찾아보기',
+                        onPressed: () =>
+                            Navigator.pushNamed(context, '/explore'),
+                      ),
+                    ],
                   ),
-                ),
               ],
             ),
           ),

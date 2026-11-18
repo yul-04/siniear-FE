@@ -1,0 +1,7 @@
+{
+  "USE_API": "true",
+  "API_ORIGIN": "https://rebate-reverse-universities-ping.trycloudflare.com",
+  "DEV_ACCOUNT": "member",
+  "API_REGION_CODE": "11110",
+  "API_REGION_LABEL": "테스트 지역"
+}

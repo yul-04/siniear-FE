@@ -13,6 +13,8 @@ import '../meetings/meeting_adapters.dart';
 import '../meetings/meeting_create_page.dart';
 import '../meetings/meeting_repository.dart';
 import '../meetings/meeting_data.dart';
+import '../../api/api_meeting_repository.dart';
+import '../../api/api_pages.dart';
 
 enum ExploreTab { lightning, clubs }
 
@@ -22,10 +24,12 @@ class ExplorePage extends StatefulWidget {
     this.data = ExploreData.sample,
     this.clubData = ClubMeetingsData.sample,
     this.initialTab = ExploreTab.lightning,
+    this.onRefresh,
   });
   final ExploreData data;
   final ClubMeetingsData clubData;
   final ExploreTab initialTab;
+  final Future<void> Function()? onRefresh;
 
   @override
   State<ExplorePage> createState() => _ExplorePageState();
@@ -65,6 +69,7 @@ class _ExplorePageState extends State<ExplorePage> {
         _tab = ExploreTab.lightning;
         _listVersion++;
       });
+      await widget.onRefresh?.call();
     }
   }
 
@@ -110,6 +115,7 @@ class _ExplorePageState extends State<ExplorePage> {
         _tab = ExploreTab.clubs;
         _listVersion++;
       });
+      await widget.onRefresh?.call();
     }
   }
 
@@ -121,7 +127,18 @@ class _ExplorePageState extends State<ExplorePage> {
       case SiniearDestination.explore:
         break;
       case SiniearDestination.meetings:
-        _showUpcoming(destination.label);
+        if (_repository is ApiMeetingRepository) {
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => ApiMyMeetingsPage(
+                repository: _repository! as ApiMeetingRepository,
+              ),
+            ),
+          );
+        } else {
+          _showUpcoming(destination.label);
+        }
       case SiniearDestination.calls:
         Navigator.pushNamed(context, '/calls');
     }
@@ -179,6 +196,7 @@ class _ExplorePageState extends State<ExplorePage> {
       repository: _repository,
     );
     if (mounted) setState(() {});
+    await widget.onRefresh?.call();
   }
 
   @override
@@ -187,6 +205,7 @@ class _ExplorePageState extends State<ExplorePage> {
         ? 16.0
         : 24.0;
     final created = _repository!.createdMeetings
+        .where((_) => !_repository!.isRemote)
         .where((snapshot) => snapshot.meeting.clubId == null)
         .map(
           (snapshot) => ExploreMeeting(
@@ -243,12 +262,18 @@ class _ExplorePageState extends State<ExplorePage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: ListView(
+                physics: widget.onRefresh == null
+                    ? null
+                    : const AlwaysScrollableScrollPhysics(),
                 key: PageStorageKey('explore-${_tab.name}-list-$_listVersion'),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
                 children: [
-                  if (_tab == ExploreTab.clubs)
+                  if (_tab == ExploreTab.clubs &&
+                      _repository is ApiMeetingRepository)
+                    const Text('동호회 일정', style: SiniearTypography.formTitle)
+                  else if (_tab == ExploreTab.clubs)
                     const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -269,7 +294,16 @@ class _ExplorePageState extends State<ExplorePage> {
                   SizedBox(height: sectionGap),
                   _MeetingTabs(selected: _tab, onSelected: _selectTab),
                   SizedBox(height: sectionGap),
-                  if (_tab == ExploreTab.clubs)
+                  if (_tab == ExploreTab.clubs &&
+                      _repository is ApiMeetingRepository)
+                    ApiClubContent(
+                      repository: _repository! as ApiMeetingRepository,
+                      selectedId: _selectedClubId,
+                      onSelect: (id) => setState(() => _selectedClubId = id),
+                      onCreate: _createClubMeeting,
+                      onRefresh: widget.onRefresh,
+                    )
+                  else if (_tab == ExploreTab.clubs)
                     ClubMeetingsContent(
                       data: ClubMeetingsData(
                         memberships: _clubData.memberships,
@@ -300,20 +334,22 @@ class _ExplorePageState extends State<ExplorePage> {
                       onClear: () => setState(_searchController.clear),
                     ),
                     const SizedBox(height: 24),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final interest in MeetingInterest.values)
-                          SiniearChoiceButton(
-                            label: interest.label,
-                            selected: interest == _interest,
-                            onPressed: () =>
-                                setState(() => _interest = interest),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
+                    if (!_repository!.isRemote) ...[
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final interest in MeetingInterest.values)
+                            SiniearChoiceButton(
+                              label: interest.label,
+                              selected: interest == _interest,
+                              onPressed: () =>
+                                  setState(() => _interest = interest),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                    ],
                     _ResultsHeading(
                       count: count,
                       district: _district,

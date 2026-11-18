@@ -9,8 +9,9 @@ import 'call_schedule_form_page.dart';
 import 'call_detail_page.dart';
 
 class CallsPage extends StatefulWidget {
-  const CallsPage({super.key, this.data});
+  const CallsPage({super.key, this.data, this.demoBanner = false});
   final CallsData? data;
+  final bool demoBanner;
 
   @override
   State<CallsPage> createState() => _CallsPageState();
@@ -164,6 +165,11 @@ class _CallsPageState extends State<CallsPage> {
                   key: const PageStorageKey('calls-list'),
                   padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
                   children: [
+                    if (widget.demoBanner)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 16),
+                        child: Text('안부전화는 예시 화면이에요. 실제 예약·발신은 아직 연결되지 않았어요.'),
+                      ),
                     SiniearPageHeader(
                       contextLabel: '작은 안부가 큰 힘이 돼요',
                       title: '안부전화',
