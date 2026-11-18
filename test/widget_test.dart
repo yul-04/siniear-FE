@@ -1,30 +1,181 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/design_system/design_system.dart';
+import 'package:siniear_fe/design_system/preview_page.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  setUpAll(() async {
+    for (final (family, files) in const [
+      (
+        'Pretendard',
+        [
+          'Pretendard-Regular.otf',
+          'Pretendard-Medium.otf',
+          'Pretendard-Bold.otf',
+        ],
+      ),
+      ('Noto Sans KR', ['NotoSansKR-Regular.otf', 'NotoSansKR-Medium.otf']),
+    ]) {
+      final loader = FontLoader(family);
+      for (final file in files) {
+        loader.addFont(rootBundle.load('assets/fonts/$file'));
+      }
+      await loader.load();
+    }
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  void size(WidgetTester tester, Size size) {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = size;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('Preview validates, submits and resets form input', (
+    tester,
+  ) async {
+    size(tester, const Size(400, 1040));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SiniearTheme.light,
+        home: const DesignSystemPreviewPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '확인'));
+    await tester.pumpAndSettle();
+    expect(find.text('모임 이름을 입력해 주세요.'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, '아침 산책');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.ensureVisible(find.widgetWithText(FilledButton, '확인'));
+    await tester.tap(find.widgetWithText(FilledButton, '확인'));
+    await tester.pumpAndSettle();
+    expect(find.text('입력한 내용을 확인했어요.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, '다시 입력하기'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).first)
+          .controller
+          .text,
+      isEmpty,
+    );
+    expect(find.text('모임 이름을 입력해 주세요.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Each navigation destination updates selection', (tester) async {
+    size(tester, const Size(400, 1040));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SiniearTheme.light,
+        home: const DesignSystemPreviewPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final destination in SiniearDestination.values) {
+      await tester.tap(find.text(destination.label));
+      await tester.pumpAndSettle();
+      final nav = tester.widget<SiniearBottomNavigation>(
+        find.byType(SiniearBottomNavigation),
+      );
+      expect(nav.selectedDestination, destination);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Disabled and loading buttons prevent duplicate actions', (
+    tester,
+  ) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SiniearTheme.light,
+        home: Scaffold(
+          body: Column(
+            children: [
+              const SiniearButton(label: '비활성', onPressed: null),
+              SiniearButton(
+                label: '저장',
+                isLoading: true,
+                onPressed: () => calls++,
+              ),
+              SiniearButton(label: '확인', onPressed: () => calls++),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('비활성'));
+    await tester.tap(find.byType(CircularProgressIndicator));
+    expect(calls, 0);
+    await tester.tap(find.text('확인'));
+    expect(calls, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Preview renders with original fonts and icons', (tester) async {
+    size(tester, const Size(400, 1040));
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: MaterialApp(
+          theme: SiniearTheme.light,
+          home: const DesignSystemPreviewPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(SiniearBottomNavigation)).height, 88);
+    expect(tester.takeException(), isNull);
+    if (const bool.fromEnvironment('CAPTURE_DESIGN_PREVIEW')) {
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        await Directory('build').create(recursive: true);
+        await File(
+          'build/design_system_preview.png',
+        ).writeAsBytes(bytes!.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+  });
+
+  testWidgets('Narrow screen and enlarged text remain usable', (tester) async {
+    size(tester, const Size(320, 800));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SiniearTheme.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: const DesignSystemPreviewPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('안부전화'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<SiniearBottomNavigation>(find.byType(SiniearBottomNavigation))
+          .selectedDestination,
+      SiniearDestination.calls,
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }

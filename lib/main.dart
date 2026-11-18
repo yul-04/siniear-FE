@@ -1,122 +1,81 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+import 'design_system/design_system.dart';
+import 'design_system/preview_page.dart';
+import 'features/home/home_page.dart';
+import 'features/explore/explore_page.dart';
+import 'features/explore/club_meetings_data.dart';
+import 'features/calls/calls_page.dart';
+import 'features/calls/calls_controller.dart';
+import 'features/meetings/meeting_repository.dart';
+import 'features/meetings/meeting_detail_page.dart';
+import 'features/meetings/meeting_create_page.dart';
+import 'features/explore/club_account_scope.dart';
+import 'features/explore/club_selection_page.dart';
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+void main() => runApp(
+  SiniearApp(
+    clubData: const bool.fromEnvironment('DEMO_CLUB_LEADER')
+        ? ClubMeetingsData.leaderSample
+        : ClubMeetingsData.sample,
+  ),
+);
 
-  // This widget is the root of your application.
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
-}
-
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class SiniearApp extends StatefulWidget {
+  const SiniearApp({
+    super.key,
+    this.clubData = ClubMeetingsData.sample,
+    this.meetingRepository,
+  });
+  final ClubMeetingsData clubData;
+  final MeetingRepository? meetingRepository;
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<SiniearApp> createState() => _SiniearAppState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+class _SiniearAppState extends State<SiniearApp> {
+  final _calls = CallsController();
+  @override
+  void dispose() {
+    _calls.dispose();
+    super.dispose();
   }
+
+  late final _meetings =
+      widget.meetingRepository ??
+      InMemoryMeetingRepository(memberships: () => widget.clubData.memberships);
 
   @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+  Widget build(BuildContext context) => MaterialApp(
+    title: '신이어',
+    debugShowCheckedModeBanner: false,
+    locale: const Locale('ko', 'KR'),
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    supportedLocales: const [Locale('ko', 'KR')],
+    theme: SiniearTheme.light,
+    builder: (context, child) => MeetingRepositoryScope(
+      repository: _meetings,
+      child: ClubAccountScope(
+        data: widget.clubData,
+        child: CallsScope(controller: _calls, child: child!),
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ), // This trailing comma makes auto-formatting nicer for build methods.
-    );
-  }
+    ),
+    home: const HomePage(),
+    routes: {
+      '/design-system': (_) => const DesignSystemPreviewPage(),
+      '/explore': (_) => ExplorePage(clubData: widget.clubData),
+      '/clubs': (_) =>
+          ExplorePage(initialTab: ExploreTab.clubs, clubData: widget.clubData),
+      '/calls': (_) => const CallsPage(),
+      '/meeting': (_) => const MeetingDetailPage(),
+      '/meetings/create': (_) => const MeetingCreatePage(),
+      '/clubs/select': (_) => const ClubSelectionPage(),
+      '/clubs/create': (context) {
+        final id = ModalRoute.of(context)?.settings.arguments;
+        return MeetingCreatePage(clubId: id is String ? id : '');
+      },
+    },
+  );
 }
