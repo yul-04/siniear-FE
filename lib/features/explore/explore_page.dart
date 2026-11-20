@@ -302,6 +302,7 @@ class _ExplorePageState extends State<ExplorePage> {
                       onSelect: (id) => setState(() => _selectedClubId = id),
                       onCreate: _createClubMeeting,
                       onRefresh: widget.onRefresh,
+                      onSearch: () => _showUpcoming('다른 동호회 검색'),
                     )
                   else if (_tab == ExploreTab.clubs)
                     ClubMeetingsContent(
@@ -328,28 +329,31 @@ class _ExplorePageState extends State<ExplorePage> {
                       onCreateMeeting: _createClubMeeting,
                     )
                   else ...[
+                    SiniearFilterRow(
+                      key: const PageStorageKey('interest-filters'),
+                      children: [
+                        for (final interest in MeetingInterest.values)
+                          SiniearChoiceButton(
+                            label: interest.label,
+                            selected: interest == _interest,
+                            textStyle: SiniearTypography.medium,
+                            onPressed: () {
+                              if (_repository!.isRemote) {
+                                _showUpcoming('관심사 필터');
+                              } else {
+                                setState(() => _interest = interest);
+                              }
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
                     _SearchField(
                       controller: _searchController,
                       onChanged: (_) => setState(() {}),
                       onClear: () => setState(_searchController.clear),
                     ),
                     const SizedBox(height: 24),
-                    if (!_repository!.isRemote) ...[
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final interest in MeetingInterest.values)
-                            SiniearChoiceButton(
-                              label: interest.label,
-                              selected: interest == _interest,
-                              onPressed: () =>
-                                  setState(() => _interest = interest),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                    ],
                     _ResultsHeading(
                       count: count,
                       district: _district,

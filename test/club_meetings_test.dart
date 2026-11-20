@@ -54,6 +54,10 @@ void main() {
       await tester.pumpWidget(RepaintBoundary(key: key, child: clubsApp()));
       await tester.pumpAndSettle();
       expect(find.text('가입한 동호회 회원들과 함께'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(SiniearFilterRow)).dy,
+        lessThan(tester.getTopLeft(find.text('다른 동호회 이름이나 관심사 검색')).dy),
+      );
       expect(find.text('동작구 걷기 동호회 · 회원 전용'), findsOneWidget);
       expect(find.text('도란도란 그림 동호회 · 회원 전용'), findsOneWidget);
       expect(find.text('함께 그리는 수채화'), findsOneWidget);
@@ -69,7 +73,15 @@ void main() {
       }
       expect(
         tester.getSize(find.widgetWithText(OutlinedButton, '걷기 동호회')).width,
-        128,
+        greaterThanOrEqualTo(128),
+      );
+      expect(
+        tester
+            .widget<SiniearChoiceButton>(
+              find.widgetWithText(SiniearChoiceButton, '걷기 동호회'),
+            )
+            .textStyle,
+        SiniearTypography.formMedium,
       );
       expect(tester.getSize(find.byType(SiniearBottomNavigation)).height, 88);
       expect(tester.takeException(), isNull);
@@ -239,6 +251,8 @@ void main() {
       );
       await tester.pumpWidget(clubsApp(data: data));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('독서 동호회'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('독서 동호회'));
       await tester.pumpAndSettle();
       expect(find.text('예정된 모임이 없어요.'), findsOneWidget);
@@ -265,11 +279,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('그림 동호회'),
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.ensureVisible(find.text('그림 동호회'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('그림 동호회'));
       await tester.pumpAndSettle();

@@ -66,6 +66,10 @@ void main() {
       await tester.pumpWidget(RepaintBoundary(key: key, child: exploreApp()));
       await tester.pumpAndSettle();
       expect(find.text('가까운 모임 12개'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(SiniearFilterRow)).dy,
+        lessThan(tester.getTopLeft(find.byType(TextField)).dy),
+      );
       expect(find.byType(SiniearMeetingCard), findsNWidgets(2));
       expect(find.text('＋ 번개모임 만들기'), findsOneWidget);
       expect(tester.getSize(find.byType(SiniearBottomNavigation)).height, 88);
@@ -245,11 +249,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.widgetWithText(OutlinedButton, '운동'),
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.ensureVisible(find.widgetWithText(OutlinedButton, '운동'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, '운동'));
       await tester.pumpAndSettle();

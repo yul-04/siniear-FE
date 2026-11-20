@@ -3,6 +3,7 @@ import '../design_system/design_system.dart';
 import '../features/explore/explore_page.dart';
 import '../features/explore/explore_data.dart';
 import '../features/explore/club_meetings_data.dart';
+import '../features/explore/club_meetings_content.dart';
 import '../features/home/home_page.dart';
 import '../features/home/home_data.dart';
 import '../features/meetings/meeting_detail_page.dart';
@@ -254,12 +255,14 @@ class ApiClubContent extends StatelessWidget {
     required this.selectedId,
     required this.onSelect,
     required this.onCreate,
+    required this.onSearch,
     this.onRefresh,
   });
   final ApiMeetingRepository repository;
   final String? selectedId;
   final ValueChanged<String?> onSelect;
   final ValueChanged<ClubMembership> onCreate;
+  final VoidCallback onSearch;
   final Future<void> Function()? onRefresh;
   @override
   Widget build(BuildContext context) {
@@ -274,25 +277,26 @@ class ApiClubContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        SiniearFilterRow(
+          key: const PageStorageKey('api-group-filters'),
           children: [
             SiniearChoiceButton(
               label: '전체',
               selected: selectedId == null,
               onPressed: () => onSelect(null),
-              textStyle: SiniearTypography.formRegular,
+              textStyle: SiniearTypography.formMedium,
             ),
             for (final group in repository.groups)
               SiniearChoiceButton(
                 label: group['name'] as String,
                 selected: selectedId == group['id'],
                 onPressed: () => onSelect(group['id'] as String),
-                textStyle: SiniearTypography.formRegular,
+                textStyle: SiniearTypography.formMedium,
               ),
           ],
         ),
+        const SizedBox(height: 24),
+        ClubSearchButton(onPressed: onSearch),
         const SizedBox(height: 24),
         Text('동호회 일정 ${meetings.length}개', style: SiniearTypography.formMedium),
         const SizedBox(height: 16),

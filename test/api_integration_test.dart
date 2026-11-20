@@ -209,13 +209,16 @@ void main() {
       find.widgetWithText(SiniearTextField, '모임 이름'),
       '새 서버 연동 모임',
     );
+    final singleDate = find.text('날짜').evaluate().isNotEmpty;
     for (final hour in ['10', '11', '9']) {
-      final date = find.widgetWithText(OutlinedButton, '날짜 선택').first;
-      await tester.ensureVisible(date);
-      await tester.tap(date);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('선택'));
-      await tester.pumpAndSettle();
+      if (!singleDate || hour != '11') {
+        final date = find.widgetWithText(OutlinedButton, '날짜 선택').first;
+        await tester.ensureVisible(date);
+        await tester.tap(date);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('선택'));
+        await tester.pumpAndSettle();
+      }
       final time = find.widgetWithText(OutlinedButton, '시간 선택').first;
       await tester.ensureVisible(time);
       await tester.tap(time);
@@ -455,14 +458,29 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ExplorePage), findsOneWidget);
       expect(find.text('가까운 모임 1개'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(SiniearFilterRow)).dy,
+        lessThan(tester.getTopLeft(find.byType(TextField)).dy),
+      );
+      await tester.tap(find.widgetWithText(OutlinedButton, '산책'));
+      await tester.pumpAndSettle();
+      expect(find.text('관심사 필터 화면을 준비하고 있어요.'), findsOneWidget);
+      expect(find.text('가까운 모임 1개'), findsOneWidget);
       await tester.tap(find.widgetWithText(OutlinedButton, '동호회'));
       await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.byType(SiniearFilterRow)).dy,
+        lessThan(tester.getTopLeft(find.text('다른 동호회 이름이나 관심사 검색')).dy),
+      );
+      await tester.tap(find.text('다른 동호회 이름이나 관심사 검색'));
+      await tester.pumpAndSettle();
+      expect(find.text('다른 동호회 검색 화면을 준비하고 있어요.'), findsOneWidget);
       final title = find.text('[테스트] 참가 신청 가능한 산책');
       await tester.ensureVisible(title);
       await tester.tap(title);
       await tester.pumpAndSettle();
       expect(find.byType(MeetingDetailPage), findsOneWidget);
-      expect(find.text('신청 완료'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, '참가 취소'), findsOneWidget);
       expect(find.byType(MeetingComments), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -552,6 +570,7 @@ void main() {
       250,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('＋ 동호회 모임 만들기'));
     await tester.pumpAndSettle();
     expect(find.text('운영 중인 동호회 2개'), findsOneWidget);

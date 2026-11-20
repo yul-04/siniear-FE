@@ -16,74 +16,41 @@ class MeetingRegistrationPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final snapshot = controller.snapshot;
     final confirmed = snapshot.registration == MeetingRegistration.confirmed;
-    final canceled = snapshot.registration == MeetingRegistration.canceled;
     final busy = controller.registrationBusy;
     final full = snapshot.participants >= snapshot.meeting.capacity;
     final started = snapshot.meeting.isStarted;
     final closed = snapshot.meeting.registrationClosed;
-    final title = busy
-        ? (confirmed ? '취소 처리 중이에요' : '신청 중이에요')
-        : confirmed
-        ? '신청 완료'
-        : canceled
-        ? '신청 취소됨'
-        : started
-        ? '이미 시작된 모임이에요'
-        : closed
-        ? '신청할 수 없는 모임이에요'
-        : full
-        ? '모집이 마감됐어요'
-        : '아직 신청하지 않았어요';
-    final help = busy
-        ? (confirmed ? '처리가 끝날 때까지 기다려 주세요.' : '신청 결과를 확인하고 있어요.')
-        : confirmed
-        ? (started ? '모임 시작 전까지만 취소할 수 있어요.' : '시작 전까지 신청을 취소할 수 있어요.')
-        : canceled
-        ? '모집 중이면 다시 신청할 수 있어요.'
-        : '잔여 정원 확인 후 신청이 확정돼요.';
     final action = busy
         ? (confirmed ? '취소 처리 중…' : '신청 중…')
         : confirmed
-        ? '참가 신청 취소'
-        : canceled
-        ? '다시 신청'
+        ? '참가 취소'
         : '참가 신청';
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 152),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            liveRegion: true,
-            child: Text(title, style: SiniearTypography.formMedium),
-          ),
-          const SizedBox(height: 16),
-          Text(help, style: SiniearTypography.formRegular),
-          const SizedBox(height: 16),
-          if (controller.registrationError != null) ...[
-            Text(
-              controller.registrationError!,
-              style: SiniearTypography.formRegular.copyWith(
-                color: SiniearColors.danger,
-              ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (controller.registrationError != null) ...[
+          Text(
+            controller.registrationError!,
+            style: SiniearTypography.formRegular.copyWith(
+              color: SiniearColors.danger,
             ),
-            const SizedBox(height: 8),
-          ],
-          SiniearButton(
-            label: action,
-            formTypography: true,
-            variant: confirmed || canceled || busy
-                ? SiniearButtonVariant.secondary
-                : SiniearButtonVariant.primary,
-            onPressed: busy || started || (!confirmed && (full || closed))
-                ? null
-                : confirmed
-                ? onCancel
-                : () => controller.changeRegistration(cancel: false),
           ),
+          const SizedBox(height: 8),
         ],
-      ),
+        SiniearButton(
+          label: action,
+          formTypography: true,
+          variant: confirmed || busy
+              ? SiniearButtonVariant.secondary
+              : SiniearButtonVariant.primary,
+          onPressed: busy || started || (!confirmed && (full || closed))
+              ? null
+              : confirmed
+              ? onCancel
+              : () => controller.changeRegistration(cancel: false),
+        ),
+      ],
     );
   }
 }

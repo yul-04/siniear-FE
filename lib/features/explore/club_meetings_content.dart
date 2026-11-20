@@ -80,30 +80,14 @@ class ClubMeetingsContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlinedButton(
-          onPressed: onSearch,
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 56),
-            padding: const EdgeInsets.all(16),
-            alignment: Alignment.centerLeft,
-            foregroundColor: SiniearColors.navInactive,
-            textStyle: SiniearTypography.formRegular,
-            shape: const RoundedRectangleBorder(
-              borderRadius: SiniearRadii.field,
-            ),
-          ),
-          child: const Text('다른 동호회 이름이나 관심사 검색'),
-        ),
-        SizedBox(height: spacing),
         if (clubs.isNotEmpty) ...[
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          SiniearFilterRow(
+            key: const PageStorageKey('club-filters'),
             children: [
               SiniearChoiceButton(
                 label: '전체',
                 selected: selectedClubId == null,
-                textStyle: SiniearTypography.formRegular,
+                textStyle: SiniearTypography.formMedium,
                 onPressed: () => onClubSelected(null),
               ),
               for (final club in clubs)
@@ -112,13 +96,15 @@ class ClubMeetingsContent extends StatelessWidget {
                   label: club.filterLabel,
                   selected: selectedClubId == club.id,
                   minWidth: 128,
-                  textStyle: SiniearTypography.formRegular,
+                  textStyle: SiniearTypography.formMedium,
                   onPressed: () => onClubSelected(club.id),
                 ),
             ],
           ),
           SizedBox(height: spacing),
         ],
+        ClubSearchButton(onPressed: onSearch),
+        SizedBox(height: spacing),
         const Text('가입 동호회 모임', style: SiniearTypography.formMedium),
         const SizedBox(height: 16),
         if (meetings.isEmpty)
@@ -207,5 +193,23 @@ class _EmptyClubMeetings extends StatelessWidget {
         ),
       ],
     ),
+  );
+}
+
+class ClubSearchButton extends StatelessWidget {
+  const ClubSearchButton({super.key, required this.onPressed});
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: onPressed,
+    style: OutlinedButton.styleFrom(
+      minimumSize: const Size(0, 56),
+      padding: const EdgeInsets.all(16),
+      alignment: Alignment.centerLeft,
+      foregroundColor: SiniearColors.navInactive,
+      textStyle: SiniearTypography.formRegular,
+      shape: const RoundedRectangleBorder(borderRadius: SiniearRadii.field),
+    ),
+    child: const Text('다른 동호회 이름이나 관심사 검색'),
   );
 }

@@ -97,14 +97,10 @@ void main() {
     });
   }
 
-  for (final (state, title, file) in [
-    (
-      MeetingRegistration.notRegistered,
-      '아직 신청하지 않았어요',
-      'meeting_detail_preview',
-    ),
-    (MeetingRegistration.confirmed, '신청 완료', 'meeting_confirmed_preview'),
-    (MeetingRegistration.canceled, '신청 취소됨', 'meeting_canceled_preview'),
+  for (final (state, action, file) in [
+    (MeetingRegistration.notRegistered, '참가 신청', 'meeting_detail_preview'),
+    (MeetingRegistration.confirmed, '참가 취소', 'meeting_confirmed_preview'),
+    (MeetingRegistration.canceled, '참가 신청', 'meeting_canceled_preview'),
   ]) {
     testWidgets('Detail renders shared layout for ${state.name}', (
       tester,
@@ -125,7 +121,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(title), findsOneWidget);
+      expect(find.text(action), findsOneWidget);
+      final panel = find.byType(MeetingRegistrationPanel);
+      expect(
+        find.descendant(of: panel, matching: find.byType(Text)),
+        findsOneWidget,
+      );
+      expect(tester.getSize(panel).height, 56);
       expect(find.text('댓글 2'), findsOneWidget);
       expect(find.text('6명 참여 · 2자리 남았어요'), findsOneWidget);
       expect(find.byType(SvgPicture), findsNWidgets(10));
@@ -158,9 +160,9 @@ void main() {
       await see(tester, find.text('참가 신청'));
       await tester.tap(find.text('참가 신청'));
       await tester.pumpAndSettle();
-      expect(find.text('신청 완료'), findsOneWidget);
+      expect(find.text('참가 취소'), findsOneWidget);
       expect(find.text('7명 참여 · 1자리 남았어요'), findsOneWidget);
-      await tester.tap(find.text('참가 신청 취소'));
+      await tester.tap(find.text('참가 취소'));
       await tester.pumpAndSettle();
       expect(find.byType(MeetingCancelDialog), findsOneWidget);
       await capture(tester, key, 'build/meeting_cancel_confirmation.png');
@@ -170,7 +172,7 @@ void main() {
         repo.read(MeetingDetail.sample).registration,
         MeetingRegistration.confirmed,
       );
-      await tester.tap(find.text('참가 신청 취소'));
+      await tester.tap(find.text('참가 취소'));
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
@@ -179,9 +181,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('신청 취소됨'), findsOneWidget);
+      expect(find.text('참가 신청'), findsOneWidget);
+      expect(find.text('잔여 정원 확인 후 신청이 확정돼요.'), findsNothing);
       expect(find.text('6명 참여 · 2자리 남았어요'), findsOneWidget);
-      await tester.tap(find.text('다시 신청'));
+      expect(find.text('다시 신청'), findsNothing);
+      expect(find.widgetWithText(FilledButton, '참가 신청'), findsOneWidget);
+      await tester.tap(find.text('참가 신청'));
       await tester.pumpAndSettle();
       expect(repo.read(MeetingDetail.sample).participants, 7);
     },
@@ -196,15 +201,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('참가 신청'));
       await tester.pump();
-      expect(find.text('신청 중이에요'), findsOneWidget);
-      expect(find.text('신청 완료'), findsNothing);
+      expect(find.text('신청 중…'), findsOneWidget);
+      expect(find.text('참가 취소'), findsNothing);
       await tester.tap(find.text('신청 중…'));
       expect(repo.registrations, 1);
       repo.registration.completeError(
         const MeetingRequestException('신청하지 못했어요. 다시 시도해 주세요.'),
       );
       await tester.pumpAndSettle();
-      expect(find.text('아직 신청하지 않았어요'), findsOneWidget);
+      expect(find.text('참가 신청'), findsOneWidget);
       expect(find.text('신청하지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
       repo.registration = Completer();
       await tester.tap(find.text('참가 신청'));
@@ -215,8 +220,8 @@ void main() {
         ).copy(participants: 7, registration: MeetingRegistration.confirmed),
       );
       await tester.pumpAndSettle();
-      expect(find.text('신청 완료'), findsOneWidget);
-      await tester.tap(find.text('참가 신청 취소'));
+      expect(find.text('참가 취소'), findsOneWidget);
+      await tester.tap(find.text('참가 취소'));
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
@@ -225,13 +230,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('취소 처리 중이에요'), findsOneWidget);
+      expect(find.text('취소 처리 중…'), findsOneWidget);
       expect(find.text('신청 취소됨'), findsNothing);
       repo.cancellation.completeError(
         const MeetingRequestException('취소하지 못했어요.'),
       );
       await tester.pumpAndSettle();
-      expect(find.text('신청 완료'), findsOneWidget);
+      expect(find.text('참가 취소'), findsOneWidget);
       expect(find.text('취소하지 못했어요.'), findsOneWidget);
       expect(find.text('7명 참여 · 1자리 남았어요'), findsOneWidget);
     },
@@ -314,16 +319,16 @@ void main() {
       await tester.tap(find.text('아침 공원 산책'));
       await tester.pumpAndSettle();
       expect(find.text('7명 참여 · 1자리 남았어요'), findsOneWidget);
-      await see(tester, find.text('신청 완료'));
-      expect(find.text('신청 완료'), findsOneWidget);
+      await see(tester, find.text('참가 취소'));
+      expect(find.text('참가 취소'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tester.tap(find.text('도란도란 그림 교실'));
       await tester.pumpAndSettle();
       expect(find.text('도란도란 그림 교실'), findsOneWidget);
       expect(find.text('4명 참여 · 2자리 남았어요'), findsOneWidget);
-      await see(tester, find.text('아직 신청하지 않았어요'));
-      expect(find.text('아직 신청하지 않았어요'), findsOneWidget);
+      await see(tester, find.text('참가 신청'));
+      expect(find.text('참가 신청'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -343,7 +348,7 @@ void main() {
       );
       await tester.pumpWidget(detailApp(meeting: full));
       await tester.pumpAndSettle();
-      expect(find.text('모집이 마감됐어요'), findsOneWidget);
+      expect(find.text('모집이 마감됐어요'), findsNothing);
       expect(
         tester
             .widget<FilledButton>(find.widgetWithText(FilledButton, '참가 신청'))
@@ -400,13 +405,13 @@ void main() {
       await see(tester, find.text('참가 신청'));
       await tester.tap(find.text('참가 신청'));
       await tester.pumpAndSettle();
-      await see(tester, find.text('참가 신청 취소'));
-      await tester.tap(find.text('참가 신청 취소'));
+      await see(tester, find.text('참가 취소'));
+      await tester.tap(find.text('참가 취소'));
       await tester.pumpAndSettle();
       await see(tester, find.text('신청 유지하기'));
       await tester.tap(find.text('신청 유지하기'));
       await tester.pumpAndSettle();
-      expect(find.text('신청 완료'), findsOneWidget);
+      expect(find.text('참가 취소'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

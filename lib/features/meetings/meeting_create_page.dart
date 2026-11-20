@@ -92,13 +92,30 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
     clubId: widget.clubId,
     interest: _interest,
     startAt: _combine(_startDate, _startTime),
-    endAt: _combine(_endDate, _endTime),
+    endAt: _combine(_isClub ? _endDate : _startDate, _endTime),
     deadlineAt: _combine(_deadlineDate, _deadlineTime),
     location: _location.text,
     capacity: _capacity,
     description: _description.text,
     district: widget.initialDraft?.district ?? widget.district,
   );
+  Map<String, String> _validateDraft() {
+    final errors = _draft.validate(_now(), apiContract: _apiMode);
+    if (!_isClub) {
+      if (_startDate == null) {
+        errors['start'] = '모임 날짜를 선택해 주세요.';
+      } else if (_startTime == null) {
+        errors['start'] = '시작 시간을 선택해 주세요.';
+      }
+      if (_endTime == null) {
+        errors['end'] = '종료 시간을 선택해 주세요.';
+      } else if (_startDate == null) {
+        errors.remove('end');
+      }
+    }
+    return errors;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -127,7 +144,7 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
       update();
       _dirty = true;
       _requestError = null;
-      if (_submitted) _errors = _draft.validate(_now(), apiContract: _apiMode);
+      if (_submitted) _errors = _validateDraft();
     });
   }
 
@@ -302,7 +319,7 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
     if (_locked) return;
     FocusManager.instance.primaryFocus?.unfocus();
     final draft = _draft;
-    final errors = draft.validate(_now(), apiContract: _apiMode);
+    final errors = _validateDraft();
     setState(() {
       _submitted = true;
       _errors = errors;
@@ -472,9 +489,35 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
                       ),
                       const SizedBox(height: 16),
                     ],
-                    _pair('start', '시작', _startDate, _startTime),
-                    const SizedBox(height: 16),
-                    _pair('end', '종료', _endDate, _endTime),
+                    if (_isClub) ...[
+                      _pair('start', '시작', _startDate, _startTime),
+                      const SizedBox(height: 16),
+                      _pair('end', '종료', _endDate, _endTime),
+                    ] else ...[
+                      _PickerField(
+                        key: _keys['start'],
+                        label: '날짜',
+                        value: _dateText(_startDate),
+                        onTap: _locked ? null : () => _pickDate('start'),
+                        error: _startDate == null ? _errors['start'] : null,
+                      ),
+                      const SizedBox(height: 16),
+                      _ResponsiveFieldPair(
+                        first: _PickerField(
+                          label: '시작 시간',
+                          value: _timeText(_startTime),
+                          onTap: _locked ? null : () => _pickTime('start'),
+                          error: _startDate != null ? _errors['start'] : null,
+                        ),
+                        second: _PickerField(
+                          key: _keys['end'],
+                          label: '종료 시간',
+                          value: _timeText(_endTime),
+                          onTap: _locked ? null : () => _pickTime('end'),
+                          error: _errors['end'],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     _pair('deadline', '신청 마감', _deadlineDate, _deadlineTime),
                     const SizedBox(height: 16),
@@ -599,6 +642,39 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
   );
 }
 
+String _dateText(DateTime? date) => date == null
+    ? '날짜 선택'
+    : '${date.year}.${date.month.toString().padLeft(2, '0')}.${date.day.toString().padLeft(2, '0')}';
+String _timeText(TimeOfDay? time) => time == null
+    ? '시간 선택'
+    : '${time.hour < 12 ? '오전' : '오후'} ${time.hourOfPeriod == 0 ? 12 : time.hourOfPeriod}:${time.minute.toString().padLeft(2, '0')}';
+
+class _ResponsiveFieldPair extends StatelessWidget {
+  const _ResponsiveFieldPair({required this.first, required this.second});
+  final Widget first;
+  final Widget second;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 320 ||
+          MediaQuery.textScalerOf(context).scale(16) > 20) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [first, const SizedBox(height: 16), second],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: first),
+          const SizedBox(width: 16),
+          Expanded(child: second),
+        ],
+      );
+    },
+  );
+}
+
 class _DateTimeFields extends StatelessWidget {
   const _DateTimeFields({
     super.key,
@@ -621,39 +697,18 @@ class _DateTimeFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final dateField = _PickerField(
       label: '$label 날짜',
-      value: date == null
-          ? '날짜 선택'
-          : '${date!.year}.${date!.month.toString().padLeft(2, '0')}.${date!.day.toString().padLeft(2, '0')}',
+      value: _dateText(date),
       onTap: enabled ? onDate : null,
     );
     final timeField = _PickerField(
       label: '$label 시간',
-      value: time == null
-          ? '시간 선택'
-          : '${time!.hour < 12 ? '오전' : '오후'} ${time!.hourOfPeriod == 0 ? 12 : time!.hourOfPeriod}:${time!.minute.toString().padLeft(2, '0')}',
+      value: _timeText(time),
       onTap: enabled ? onTime : null,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth < 320 ||
-                MediaQuery.textScalerOf(context).scale(16) > 20) {
-              return Column(
-                children: [dateField, const SizedBox(height: 16), timeField],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: dateField),
-                const SizedBox(width: 16),
-                Expanded(child: timeField),
-              ],
-            );
-          },
-        ),
+        _ResponsiveFieldPair(first: dateField, second: timeField),
         if (error != null) ...[
           const SizedBox(height: 8),
           Text(

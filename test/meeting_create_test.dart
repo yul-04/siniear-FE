@@ -92,14 +92,17 @@ void main() {
   }
 
   Future<void> chooseTimes(WidgetTester tester) async {
+    final singleDate = find.text('날짜').evaluate().isNotEmpty;
     for (final hour in ['10', '11', '9']) {
-      final dateButton = find.widgetWithText(OutlinedButton, '날짜 선택').first;
-      await see(tester, dateButton);
-      await tester.tap(dateButton);
-      await tester.pumpAndSettle();
-      expect(find.byType(DatePickerDialog), findsOneWidget);
-      await tester.tap(find.text('선택'));
-      await tester.pumpAndSettle();
+      if (!singleDate || hour != '11') {
+        final dateButton = find.widgetWithText(OutlinedButton, '날짜 선택').first;
+        await see(tester, dateButton);
+        await tester.tap(dateButton);
+        await tester.pumpAndSettle();
+        expect(find.byType(DatePickerDialog), findsOneWidget);
+        await tester.tap(find.text('선택'));
+        await tester.pumpAndSettle();
+      }
       final timeButton = find.widgetWithText(OutlinedButton, '시간 선택').first;
       await see(tester, timeButton);
       await tester.tap(timeButton);
@@ -158,6 +161,19 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('번개모임 만들기'), findsOneWidget);
+    expect(find.text('날짜'), findsOneWidget);
+    expect(find.text('시작 날짜'), findsNothing);
+    expect(find.text('종료 날짜'), findsNothing);
+    expect(
+      tester.getSize(find.widgetWithText(OutlinedButton, '날짜 선택').first).width,
+      352,
+    );
+    final timeFields = find.widgetWithText(OutlinedButton, '시간 선택');
+    expect(
+      tester.getTopLeft(timeFields.at(0)).dy,
+      tester.getTopLeft(timeFields.at(1)).dy,
+    );
+    expect(tester.getSize(timeFields.at(0)).width, 168);
     expect(find.text('0 / 5,000'), findsOneWidget);
     final fields = tester
         .widgetList<TextFormField>(find.byType(TextFormField))
@@ -198,8 +214,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('모임 이름을 입력해 주세요.'), findsOneWidget);
     expect(find.text('관심사를 선택해 주세요.'), findsOneWidget);
-    expect(find.text('시작 날짜와 시간을 선택해 주세요.'), findsOneWidget);
-    expect(find.text('종료 날짜와 시간을 선택해 주세요.'), findsOneWidget);
+    expect(find.text('모임 날짜를 선택해 주세요.'), findsOneWidget);
+    expect(find.text('종료 시간을 선택해 주세요.'), findsOneWidget);
     expect(find.text('신청 마감 날짜와 시간을 선택해 주세요.'), findsOneWidget);
     expect(repo.createdMeetings, isEmpty);
     expect(find.byType(MeetingCreatePage), findsOneWidget);
@@ -523,4 +539,62 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'Changing the lightning date moves start and end onto the selected day',
+    (tester) async {
+      screen(tester);
+      final repo = InMemoryMeetingRepository(now: () => fixedNow);
+      await tester.pumpWidget(
+        app(
+          MeetingCreatePage(
+            repository: repo,
+            initialDraft: validDraft(),
+            now: () => fixedNow,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, '2030.01.11').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('12'));
+      await tester.tap(find.text('선택'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('번개모임 게시하기'));
+      await tester.pumpAndSettle();
+      expect(
+        repo.createdMeetings.single.meeting.startAt,
+        DateTime(2030, 1, 12, 10),
+      );
+      expect(
+        repo.createdMeetings.single.meeting.endAt,
+        DateTime(2030, 1, 12, 11),
+      );
+    },
+  );
+  for (final endHour in [1, 23]) {
+    testWidgets(
+      'Lightning end hour $endHour cannot imply an unselected next day',
+      (tester) async {
+        screen(tester);
+        final repo = InMemoryMeetingRepository(now: () => fixedNow);
+        await tester.pumpWidget(
+          app(
+            MeetingCreatePage(
+              repository: repo,
+              initialDraft: validDraft(
+                start: DateTime(2030, 1, 11, 23),
+                end: DateTime(2030, 1, 12, endHour),
+              ),
+              now: () => fixedNow,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('번개모임 게시하기'));
+        await tester.pumpAndSettle();
+        expect(find.text('종료는 시작 이후로 설정해 주세요.'), findsOneWidget);
+        expect(repo.createdMeetings, isEmpty);
+      },
+    );
+  }
 }
