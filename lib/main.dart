@@ -7,6 +7,7 @@ import 'api/api_pages.dart';
 
 import 'design_system/design_system.dart';
 import 'design_system/preview_page.dart';
+import 'design_system/redesign/preview_page.dart';
 import 'features/home/home_page.dart';
 import 'features/explore/explore_page.dart';
 import 'features/explore/club_meetings_data.dart';
@@ -88,9 +89,14 @@ class _SiniearAppState extends State<SiniearApp> {
               builder: (context, _) => scoped(),
             );
     },
-    home: _api == null ? const HomePage() : ApiHomePage(repository: _api!),
+    home: const bool.fromEnvironment('REDESIGN_PREVIEW')
+        ? const RedesignPreviewPage()
+        : _api == null
+        ? const HomePage()
+        : ApiHomePage(repository: _api!),
     routes: {
       '/design-system': (_) => const DesignSystemPreviewPage(),
+      '/design-system/new': (_) => const RedesignPreviewPage(),
       '/explore': (_) => _api == null
           ? ExplorePage(clubData: widget.clubData)
           : ApiExplorePage(repository: _api!),

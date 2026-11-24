@@ -12,6 +12,7 @@ class SiniearButton extends StatelessWidget {
     this.variant = SiniearButtonVariant.primary,
     this.isLoading = false,
     this.formTypography = false,
+    this.borderRadius,
   });
 
   final String label;
@@ -19,6 +20,7 @@ class SiniearButton extends StatelessWidget {
   final SiniearButtonVariant variant;
   final bool isLoading;
   final bool formTypography;
+  final BorderRadius? borderRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -32,11 +34,16 @@ class SiniearButton extends StatelessWidget {
             ),
           )
         : Text(label, textAlign: TextAlign.center);
-    final style = formTypography
-        ? const ButtonStyle(
-            textStyle: WidgetStatePropertyAll(SiniearTypography.formMedium),
-          )
-        : null;
+    final style = ButtonStyle(
+      textStyle: formTypography
+          ? const WidgetStatePropertyAll(SiniearTypography.formMedium)
+          : null,
+      shape: borderRadius == null
+          ? null
+          : WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: borderRadius!),
+            ),
+    );
     return SizedBox(
       width: double.infinity,
       child: switch (variant) {

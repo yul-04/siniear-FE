@@ -353,3 +353,8 @@ Figma 노드: 버튼 `3:31`, `3:33`, 입력창 `22:158`,
 동호회 모임 상세(19)는 후속 화면이며 지금은 기존 요약 보기를 사용합니다.
 미리보기: `build/club_selection_preview.png`, `build/club_selection_empty_preview.png`,
 `build/club_create_preview.png`.
+
+# 새 디자인 컴포넌트 (Figma 02 페이지)
+
+프로필·명함·새 내비게이션 공통 부품은 [컴포넌트와 이전 코드 정리 기준](docs/redesign-components.md)을 참고한다.
+미리보기는 `flutter run --dart-define=REDESIGN_PREVIEW=true --dart-define=USE_API=false`로 실행한다.

@@ -63,6 +63,7 @@ flutter:
 
   assets:
     - assets/icons/
+    - assets/icons/redesign/
     - assets/fonts/Pretendard-LICENSE.txt
     - assets/fonts/NotoSansKR-OFL.txt
   fonts:
