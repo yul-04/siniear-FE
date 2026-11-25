@@ -10,12 +10,14 @@ class SiniearPageHeader extends StatelessWidget {
     required this.title,
     required this.onSettings,
     this.contextWidget,
+    this.titleAction,
   });
 
   final String contextLabel;
   final String title;
   final VoidCallback onSettings;
   final Widget? contextWidget;
+  final Widget? titleAction;
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -31,7 +33,17 @@ class SiniearPageHeader extends StatelessWidget {
                 Text(contextLabel, style: SiniearTypography.regular),
           ),
           const SizedBox(height: 8),
-          Text(title, style: SiniearTypography.title),
+          if (titleAction == null)
+            Text(title, style: SiniearTypography.title)
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: Text(title, style: SiniearTypography.title)),
+                const SizedBox(width: 16),
+                titleAction!,
+              ],
+            ),
         ],
       ),
       Positioned(

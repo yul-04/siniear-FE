@@ -12,6 +12,7 @@ class ClubMembership {
     this.interest = '산책',
     this.region = '서울 동작구',
     this.description = '동호회 회원들과 함께하는 모임',
+    this.memberSummary,
   });
 
   final String id;
@@ -22,6 +23,7 @@ class ClubMembership {
   final String interest;
   final String region;
   final String description;
+  final String? memberSummary;
 }
 
 class ClubMeeting {
@@ -72,11 +74,20 @@ class ClubMeetingsData {
 
   static const sample = ClubMeetingsData(
     memberships: [
-      ClubMembership(id: 'walking', name: '동작구 걷기 동호회', filterLabel: '걷기 동호회'),
+      ClubMembership(
+        id: 'walking',
+        name: '동작구 걷기 동호회',
+        filterLabel: '걷기 동호회',
+        description: '매주 함께 걷는 우리 동네 산책 친구',
+        memberSummary: '회원 32명 · 회장 승인 후 가입',
+      ),
       ClubMembership(
         id: 'painting',
         name: '도란도란 그림 동호회',
         filterLabel: '그림 동호회',
+        interest: '취미',
+        description: '그림을 그리며 일상을 나누는 이웃',
+        memberSummary: '회원 18명 · 회장 승인 후 가입',
       ),
     ],
     meetings: _sampleMeetings,

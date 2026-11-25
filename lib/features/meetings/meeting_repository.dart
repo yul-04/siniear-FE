@@ -14,6 +14,7 @@ abstract class MeetingRepository {
   bool get supportsComments => true;
   Future<MeetingSnapshot> load(MeetingDetail meeting) async => read(meeting);
   List<MeetingSnapshot> get createdMeetings;
+  List<MeetingSnapshot> get registrationHistory => const [];
   Future<MeetingSnapshot> create(MeetingDraft draft);
   String get currentUserId;
   MeetingSnapshot read(MeetingDetail meeting);
@@ -41,6 +42,10 @@ class InMemoryMeetingRepository extends MeetingRepository {
     }
   }
   final Map<String, MeetingSnapshot> _meetings = {};
+  @override
+  List<MeetingSnapshot> get registrationHistory => _meetings.values
+      .where((row) => row.registration != MeetingRegistration.notRegistered)
+      .toList();
   int _commentSequence = 0;
   int _createdSequence = 0;
   final DateTime Function() _now;

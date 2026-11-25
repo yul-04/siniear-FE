@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:siniear_fe/design_system/redesign/redesign.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -72,14 +73,14 @@ void main() {
       );
       expect(find.byType(SiniearMeetingCard), findsNWidgets(2));
       expect(find.text('＋ 번개모임 만들기'), findsOneWidget);
-      expect(tester.getSize(find.byType(SiniearBottomNavigation)).height, 88);
+      expect(tester.getSize(find.byType(SiniearProfileNavigation)).height, 88);
       expect(
         tester
-            .widget<SiniearBottomNavigation>(
-              find.byType(SiniearBottomNavigation),
+            .widget<SiniearProfileNavigation>(
+              find.byType(SiniearProfileNavigation),
             )
-            .selectedDestination,
-        SiniearDestination.explore,
+            .selected,
+        SiniearProfileDestination.meetings,
       );
       expect(find.byType(SvgPicture), findsNWidgets(6));
       for (final icon in find.byType(SvgPicture).evaluate()) {
@@ -222,11 +223,11 @@ void main() {
       }
       expect(
         tester
-            .widget<SiniearBottomNavigation>(
-              find.byType(SiniearBottomNavigation),
+            .widget<SiniearProfileNavigation>(
+              find.byType(SiniearProfileNavigation),
             )
-            .selectedDestination,
-        SiniearDestination.explore,
+            .selected,
+        SiniearProfileDestination.meetings,
       );
       expect(tester.takeException(), isNull);
     },

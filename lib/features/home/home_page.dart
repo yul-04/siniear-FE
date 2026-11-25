@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../design_system/design_system.dart';
+import '../../design_system/redesign/redesign.dart';
 import 'home_data.dart';
 import '../meetings/meeting_detail_page.dart';
 import '../meetings/meeting_adapters.dart';
@@ -27,70 +28,21 @@ class HomePage extends StatelessWidget {
 
   void _onDestinationSelected(
     BuildContext context,
-    SiniearDestination destination,
+    SiniearProfileDestination destination,
   ) {
     switch (destination) {
-      case SiniearDestination.home:
+      case SiniearProfileDestination.home:
         break;
-      case SiniearDestination.meetings:
+      case SiniearProfileDestination.meetings:
         if (onAppointments != null) {
           onAppointments!();
-          return;
+        } else {
+          Navigator.pushNamed(context, '/my-meetings');
         }
-        _showSummary(
-          context,
-          title: '오늘의 약속',
-          name: data.appointmentTitle,
-          when: data.appointmentTime,
-          where: data.appointmentLocation,
-        );
-      case SiniearDestination.explore:
-        Navigator.pushNamed(context, '/explore');
-      case SiniearDestination.calls:
-        Navigator.pushNamed(context, '/calls');
+      case SiniearProfileDestination.cards:
+      case SiniearProfileDestination.profile:
+        _showUpcoming(context, destination.label);
     }
-  }
-
-  void _showSummary(
-    BuildContext context, {
-    required String title,
-    required String name,
-    required String when,
-    required String where,
-  }) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: SiniearColors.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (context) => SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: SiniearTypography.regular),
-              const SizedBox(height: 8),
-              Text(name, style: SiniearTypography.medium),
-              const SizedBox(height: 16),
-              _InformationRow(asset: 'clock', text: when),
-              const SizedBox(height: 8),
-              _InformationRow(asset: 'pin', text: where),
-              const SizedBox(height: 24),
-              SiniearButton(
-                label: '닫기',
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -122,7 +74,7 @@ class HomePage extends StatelessWidget {
                   data: data,
                   onSchedule: () => _onDestinationSelected(
                     context,
-                    SiniearDestination.meetings,
+                    SiniearProfileDestination.meetings,
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -167,10 +119,11 @@ class HomePage extends StatelessWidget {
         heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
-          child: SiniearBottomNavigation(
-            selectedDestination: SiniearDestination.home,
-            onDestinationSelected: (value) =>
-                _onDestinationSelected(context, value),
+          child: SiniearProfileNavigation(
+            selected: SiniearProfileDestination.home,
+            dimInactiveLabels: true,
+            roundedSelection: false,
+            onSelected: (value) => _onDestinationSelected(context, value),
           ),
         ),
       ),

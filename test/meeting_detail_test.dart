@@ -130,7 +130,7 @@ void main() {
       expect(tester.getSize(panel).height, 56);
       expect(find.text('댓글 2'), findsOneWidget);
       expect(find.text('6명 참여 · 2자리 남았어요'), findsOneWidget);
-      expect(find.byType(SvgPicture), findsNWidgets(10));
+      expect(find.byType(SvgPicture), findsNWidgets(11));
       for (final element in find.byType(SvgPicture).evaluate()) {
         final icon = element.widget as SvgPicture;
         expect(
@@ -139,7 +139,10 @@ void main() {
         );
       }
       await capture(tester, key, 'build/$file.png');
-      expect(tester.getTopLeft(find.byType(MeetingRegistrationPanel)).dy, 1224);
+      expect(
+        tester.getTopLeft(find.byType(MeetingRegistrationPanel)).dy,
+        greaterThan(tester.getTopLeft(find.text('댓글 2')).dy),
+      );
       expect(tester.takeException(), isNull);
     });
   }
@@ -249,8 +252,9 @@ void main() {
       final repo = InMemoryMeetingRepository();
       await tester.pumpWidget(detailApp(repository: repo));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(OutlinedButton, '수정'), findsOneWidget);
-      await tester.tap(find.widgetWithText(OutlinedButton, '수정'));
+      await tester.tap(find.byTooltip('댓글 메뉴'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('수정'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('edit-comment-input')),
@@ -259,18 +263,24 @@ void main() {
       await tester.tap(find.text('수정 저장'));
       await tester.pumpAndSettle();
       expect(find.text('물도 챙겨 갈게요!'), findsOneWidget);
-      expect(find.textContaining('수정됨'), findsOneWidget);
-      await tester.tap(find.widgetWithText(OutlinedButton, '삭제'));
+      expect(find.textContaining('수정됨'), findsWidgets);
+      await tester.tap(find.byTooltip('댓글 메뉴'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('삭제'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('유지하기'));
       await tester.pumpAndSettle();
       expect(find.text('물도 챙겨 갈게요!'), findsOneWidget);
-      await tester.tap(find.widgetWithText(OutlinedButton, '삭제'));
+      await tester.tap(find.byTooltip('댓글 메뉴'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('삭제'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('댓글 삭제'));
       await tester.pumpAndSettle();
       expect(find.text('물도 챙겨 갈게요!'), findsNothing);
       expect(find.text('댓글 1'), findsOneWidget);
+      await tester.tap(find.text('댓글 추가…'));
+      await tester.pumpAndSettle();
       final composer = find.byKey(const ValueKey('comment-input'));
       await tester.enterText(composer, '   ');
       await tester.tap(find.widgetWithText(FilledButton, '등록').last);
@@ -281,11 +291,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('내일 뵈어요!'), findsOneWidget);
       expect(find.text('댓글 2'), findsOneWidget);
+      await tester.tap(find.text('답글 달기').first);
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('reply-input')),
         '네, 감사합니다!',
       );
-      await tester.tap(find.widgetWithText(FilledButton, '등록').first);
+      await tester.tap(find.text('답글 등록'));
       await tester.pumpAndSettle();
       expect(find.text('네, 감사합니다!'), findsOneWidget);
       expect(find.text('댓글 3'), findsOneWidget);

@@ -83,18 +83,11 @@ class _CallsPageState extends State<CallsPage> {
       case SiniearDestination.home:
         navigator.popUntil((route) => route.isFirst);
       case SiniearDestination.explore:
-        var found = false;
-        navigator.popUntil((route) {
-          found =
-              route.settings.name == '/explore' ||
-              route.settings.name == '/clubs';
-          return found || route.isFirst;
-        });
-        if (!found) navigator.pushNamed('/explore');
+        navigator.pushNamed('/my-meetings');
       case SiniearDestination.calls:
         break;
       case SiniearDestination.meetings:
-        _upcoming('내 모임');
+        navigator.pushNamed('/my-meetings');
     }
   }
 

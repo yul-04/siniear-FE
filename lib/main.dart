@@ -18,6 +18,8 @@ import 'features/meetings/meeting_detail_page.dart';
 import 'features/meetings/meeting_create_page.dart';
 import 'features/explore/club_account_scope.dart';
 import 'features/explore/club_selection_page.dart';
+import 'features/meetings/meeting_redesign_preview.dart';
+import 'features/meetings/my_meetings_page.dart';
 
 void main() => runApp(
   SiniearApp(
@@ -89,14 +91,22 @@ class _SiniearAppState extends State<SiniearApp> {
               builder: (context, _) => scoped(),
             );
     },
-    home: const bool.fromEnvironment('REDESIGN_PREVIEW')
+    home: const bool.fromEnvironment('MEETINGS_PREVIEW')
+        ? const MeetingRedesignPreviewPage()
+        : const bool.fromEnvironment('REDESIGN_PREVIEW')
         ? const RedesignPreviewPage()
         : _api == null
-        ? const HomePage()
+        ? Builder(
+            builder: (context) => HomePage(
+              onAppointments: () =>
+                  Navigator.pushNamed(context, '/my-meetings'),
+            ),
+          )
         : ApiHomePage(repository: _api!),
     routes: {
       '/design-system': (_) => const DesignSystemPreviewPage(),
       '/design-system/new': (_) => const RedesignPreviewPage(),
+      '/meetings/redesign-preview': (_) => const MeetingRedesignPreviewPage(),
       '/explore': (_) => _api == null
           ? ExplorePage(clubData: widget.clubData)
           : ApiExplorePage(repository: _api!),
@@ -105,7 +115,7 @@ class _SiniearAppState extends State<SiniearApp> {
           : ApiExplorePage(repository: _api!, tab: ExploreTab.clubs),
       '/calls': (_) => CallsPage(demoBanner: _api != null),
       '/my-meetings': (_) => _api == null
-          ? ExplorePage(clubData: widget.clubData)
+          ? MyMeetingsPage(repository: _meetings)
           : ApiMyMeetingsPage(repository: _api!),
       '/meeting': (_) => const MeetingDetailPage(),
       '/meetings/create': (_) =>

@@ -8,6 +8,9 @@ import 'club_meetings_data.dart';
 import 'club_account_scope.dart';
 import 'club_selection_page.dart';
 import 'club_meetings_content.dart';
+import 'club_directory_page.dart';
+import '../meetings/meeting_navigation.dart';
+import '../meetings/my_meetings_page.dart';
 import '../meetings/meeting_detail_page.dart';
 import '../meetings/meeting_adapters.dart';
 import '../meetings/meeting_create_page.dart';
@@ -119,30 +122,21 @@ class _ExplorePageState extends State<ExplorePage> {
     }
   }
 
-  void _onDestinationSelected(SiniearDestination destination) {
-    FocusManager.instance.primaryFocus?.unfocus();
-    switch (destination) {
-      case SiniearDestination.home:
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      case SiniearDestination.explore:
-        break;
-      case SiniearDestination.meetings:
-        if (_repository is ApiMeetingRepository) {
-          Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => ApiMyMeetingsPage(
-                repository: _repository! as ApiMeetingRepository,
-              ),
-            ),
-          );
-        } else {
-          _showUpcoming(destination.label);
-        }
-      case SiniearDestination.calls:
-        Navigator.pushNamed(context, '/calls');
-    }
-  }
+  void _myMeetings() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => _repository is ApiMeetingRepository
+          ? ApiMyMeetingsPage(repository: _repository! as ApiMeetingRepository)
+          : MyMeetingsPage(repository: _repository!),
+    ),
+  );
+  void _searchClubs() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          ClubDirectoryPage(data: _clubData, repository: _repository),
+    ),
+  );
 
   void _reset() => setState(() {
     _searchController.clear();
@@ -270,19 +264,38 @@ class _ExplorePageState extends State<ExplorePage> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
                 children: [
-                  if (_tab == ExploreTab.clubs &&
-                      _repository is ApiMeetingRepository)
-                    const Text('동호회 일정', style: SiniearTypography.formTitle)
-                  else if (_tab == ExploreTab.clubs)
-                    const Column(
+                  if (_tab == ExploreTab.clubs)
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '가입한 동호회 회원들과 함께',
+                          _repository!.isRemote
+                              ? '서버에 등록된 동호회 일정'
+                              : '가입한 동호회 회원들과 함께',
                           style: SiniearTypography.formRegular,
                         ),
-                        SizedBox(height: 8),
-                        Text('모임 탐색', style: SiniearTypography.formTitle),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                '모임 탐색',
+                                style: SiniearTypography.formTitle,
+                              ),
+                            ),
+                            OutlinedButton(
+                              onPressed: _myMeetings,
+                              style: OutlinedButton.styleFrom(
+                                textStyle: SiniearTypography.formRegular,
+                                minimumSize: const Size(112, 40),
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: SiniearRadii.field,
+                                ),
+                              ),
+                              child: const Text('내 모임'),
+                            ),
+                          ],
+                        ),
                       ],
                     )
                   else
@@ -290,6 +303,17 @@ class _ExplorePageState extends State<ExplorePage> {
                       contextLabel: '우리 동네에서 함께해요',
                       title: '모임 탐색',
                       onSettings: () => _showUpcoming('설정'),
+                      titleAction: OutlinedButton(
+                        onPressed: _myMeetings,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(112, 40),
+                          textStyle: SiniearTypography.formRegular,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: SiniearRadii.field,
+                          ),
+                        ),
+                        child: const Text('내 모임'),
+                      ),
                     ),
                   SizedBox(height: sectionGap),
                   _MeetingTabs(selected: _tab, onSelected: _selectTab),
@@ -302,10 +326,11 @@ class _ExplorePageState extends State<ExplorePage> {
                       onSelect: (id) => setState(() => _selectedClubId = id),
                       onCreate: _createClubMeeting,
                       onRefresh: widget.onRefresh,
-                      onSearch: () => _showUpcoming('다른 동호회 검색'),
+                      onSearch: _searchClubs,
                     )
                   else if (_tab == ExploreTab.clubs)
                     ClubMeetingsContent(
+                      repository: _repository,
                       data: ClubMeetingsData(
                         memberships: _clubData.memberships,
                         meetings: [
@@ -325,7 +350,7 @@ class _ExplorePageState extends State<ExplorePage> {
                       selectedClubId: _selectedClubId,
                       onClubSelected: (id) =>
                           setState(() => _selectedClubId = id),
-                      onSearch: () => _showUpcoming('다른 동호회 검색'),
+                      onSearch: _searchClubs,
                       onCreateMeeting: _createClubMeeting,
                     )
                   else ...[
@@ -391,9 +416,9 @@ class _ExplorePageState extends State<ExplorePage> {
           heightFactor: 1,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
-            child: SiniearBottomNavigation(
-              selectedDestination: SiniearDestination.explore,
-              onDestinationSelected: _onDestinationSelected,
+            child: MeetingNavigation(
+              repository: _repository!,
+              onMeetings: _myMeetings,
             ),
           ),
         ),

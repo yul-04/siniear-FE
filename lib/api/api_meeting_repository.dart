@@ -38,6 +38,10 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
   ApiMeetingRepository(this.api);
   final ApiClient api;
   final Map<String, MeetingSnapshot> _cache = {};
+  @override
+  List<MeetingSnapshot> get registrationHistory => _cache.values
+      .where((row) => _registrations.containsKey(row.meeting.id))
+      .toList();
   final Map<String, Map<String, dynamic>> _registrations = {};
   final Map<String, String> _pendingKeys = {};
   final Set<String> _createdIds = {};

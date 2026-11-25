@@ -2,6 +2,9 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:siniear_fe/design_system/redesign/redesign.dart';
+import 'package:siniear_fe/features/meetings/meeting_detail_page.dart';
+import 'package:siniear_fe/features/explore/club_directory_page.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -83,7 +86,7 @@ void main() {
             .textStyle,
         SiniearTypography.formMedium,
       );
-      expect(tester.getSize(find.byType(SiniearBottomNavigation)).height, 88);
+      expect(tester.getSize(find.byType(SiniearProfileNavigation)).height, 88);
       expect(tester.takeException(), isNull);
       if (const bool.fromEnvironment('CAPTURE_DESIGN_PREVIEW')) {
         await tester.runAsync(() async {
@@ -172,17 +175,17 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           find.descendant(
-            of: find.byType(BottomSheet),
+            of: find.byType(MeetingDetailPage),
             matching: find.text(title),
           ),
           findsOneWidget,
         );
-        await tester.tap(find.text('닫기'));
+        await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
       }
       await tester.tap(find.text('다른 동호회 이름이나 관심사 검색'));
       await tester.pumpAndSettle();
-      expect(find.text('다른 동호회 검색 화면을 준비하고 있어요.'), findsOneWidget);
+      expect(find.byType(ClubDirectoryPage), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -229,7 +232,7 @@ void main() {
       expect(find.text('미가입 비공개 모임'), findsNothing);
       await tester.tap(find.text('다른 동호회 찾기'));
       await tester.pumpAndSettle();
-      expect(find.text('다른 동호회 검색 화면을 준비하고 있어요.'), findsOneWidget);
+      expect(find.byType(ClubDirectoryPage), findsOneWidget);
     },
   );
 
@@ -279,6 +282,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      if (find.text('그림 동호회').evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          find.text('그림 동호회'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
       await tester.ensureVisible(find.text('그림 동호회'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('그림 동호회'));
@@ -291,17 +301,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('함께 그리는 수채화'));
       await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsOneWidget);
-      await tester.ensureVisible(find.text('닫기'));
+      expect(find.byType(MeetingDetailPage), findsOneWidget);
+      await tester.ensureVisible(find.text('모임 탐색으로 돌아가기'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('닫기'));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'Screen 12-1 renders leader notice and creation button at Figma positions',
+    'M15 omits removed permission copy and preserves the leader creation action',
     (tester) async {
       screen(tester);
       final key = GlobalKey();
@@ -312,11 +322,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('모임장 계정 · 일정 작성 가능'), findsOneWidget);
+      expect(find.text('모임장 계정 · 일정 작성 가능'), findsNothing);
       expect(find.byType(SiniearMeetingCard), findsNWidgets(2));
       expect(
         tester.getTopLeft(find.widgetWithText(FilledButton, '＋ 동호회 모임 만들기')).dy,
-        816,
+        776,
       );
       expect(
         tester.getSize(find.widgetWithText(FilledButton, '＋ 동호회 모임 만들기')),
@@ -444,7 +454,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, '동호회'));
       await tester.pumpAndSettle();
-      expect(find.text('모임장 계정 · 일정 작성 가능'), findsOneWidget);
+      expect(find.text('모임장 계정 · 일정 작성 가능'), findsNothing);
+      expect(find.text('＋ 동호회 모임 만들기'), findsOneWidget);
       await tester.tap(find.text('걷기 동호회'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, '번개모임'));

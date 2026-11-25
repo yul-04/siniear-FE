@@ -5,6 +5,7 @@ import '../meetings/meeting_data.dart';
 import '../meetings/meeting_repository.dart';
 import 'club_account_scope.dart';
 import 'club_meetings_data.dart';
+import 'club_directory_page.dart';
 
 class ClubSelectionPage extends StatefulWidget {
   const ClubSelectionPage({
@@ -26,9 +27,13 @@ class _ClubSelectionPageState extends State<ClubSelectionPage> {
   late String? _selectedId = widget.initialClubId;
   ClubMeetingsData get _data =>
       ClubAccountScope.maybeOf(context) ?? widget.data;
-  void _search() => ScaffoldMessenger.of(
+  void _search() => Navigator.push(
     context,
-  ).showSnackBar(const SnackBar(content: Text('동호회 찾아보기 화면을 준비하고 있어요.')));
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          ClubDirectoryPage(data: _data, repository: widget.repository),
+    ),
+  );
   Future<void> _continue(String id) async {
     if (!_data.managedClubs.any((club) => club.id == id)) return;
     final result = await Navigator.push<MeetingDetail>(
@@ -85,14 +90,14 @@ class _ClubSelectionPageState extends State<ClubSelectionPage> {
                 const SizedBox(height: 24),
                 Text(
                   empty
-                      ? '동호회 일정은 모임장만 작성할 수 있어요.\n가입한 동호회에서는 일정에 참여해 보세요.'
-                      : '내가 모임장인 동호회만 선택할 수 있어요.\n일반 회원은 일정을 작성할 수 없어요.',
+                      ? '동호회 일정은 모임장만 작성할 수 있어요\n가입한 동호회에서는 일정에 참여해 보세요'
+                      : '내가 모임장인 동호회만 선택할 수 있어요\n일반 회원은 일정을 작성할 수 없어요',
                   style: SiniearTypography.formRegular,
                 ),
                 const SizedBox(height: 24),
                 if (empty) ...[
                   Container(
-                    constraints: const BoxConstraints(minHeight: 208),
+                    key: const ValueKey('empty-managed-clubs'),
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       color: SiniearColors.tint,
@@ -107,7 +112,7 @@ class _ClubSelectionPageState extends State<ClubSelectionPage> {
                         ),
                         SizedBox(height: 16),
                         Text(
-                          '일정 작성은 해당 동호회 모임장의 권한이에요.\n일반 회원은 일정을 조회하고 참가할 수 있어요.',
+                          '일정 작성은 해당 동호회 모임장의 권한이에요\n일반 회원은 일정을 조회하고 참가할 수 있어요',
                           style: SiniearTypography.formRegular,
                         ),
                       ],
@@ -115,7 +120,7 @@ class _ClubSelectionPageState extends State<ClubSelectionPage> {
                   ),
                   const SizedBox(height: 24),
                   const Text(
-                    '번개모임은 누구나 만들 수 있어요.\n동호회가 없어도 새로운 만남을 열어 보세요.',
+                    '번개모임은 누구나 만들 수 있어요\n동호회가 없어도 새로운 만남을 열어 보세요',
                     style: SiniearTypography.formRegular,
                   ),
                   const SizedBox(height: 24),
@@ -198,7 +203,7 @@ class _ClubSelectionPageState extends State<ClubSelectionPage> {
                   ),
                   const SizedBox(height: 24),
                   const Text(
-                    '모임장 권한이 있는 동호회에서만 작성해요.',
+                    '모임장 권한이 있는 동호회에서만 작성해요',
                     style: SiniearTypography.formRegular,
                   ),
                 ],

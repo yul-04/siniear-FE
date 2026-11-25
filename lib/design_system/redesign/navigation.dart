@@ -18,9 +18,13 @@ class SiniearProfileNavigation extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onSelected,
+    this.dimInactiveLabels = false,
+    this.roundedSelection = true,
   });
   final SiniearProfileDestination selected;
   final ValueChanged<SiniearProfileDestination> onSelected;
+  final bool dimInactiveLabels;
+  final bool roundedSelection;
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
@@ -43,9 +47,13 @@ class SiniearProfileNavigation extends StatelessWidget {
                     color: selected == destination
                         ? SiniearColors.tint
                         : SiniearColors.background,
-                    borderRadius: SiniearRadii.control,
+                    borderRadius: roundedSelection
+                        ? SiniearRadii.control
+                        : BorderRadius.zero,
                     child: InkWell(
-                      borderRadius: SiniearRadii.control,
+                      borderRadius: roundedSelection
+                          ? SiniearRadii.control
+                          : BorderRadius.zero,
                       onTap: () => onSelected(destination),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 72),
@@ -64,7 +72,13 @@ class SiniearProfileNavigation extends StatelessWidget {
                               Text(
                                 destination.label,
                                 textAlign: TextAlign.center,
-                                style: SiniearTypography.formRegular,
+                                style: SiniearTypography.formRegular.copyWith(
+                                  color:
+                                      dimInactiveLabels &&
+                                          selected != destination
+                                      ? SiniearColors.navInactive
+                                      : SiniearColors.text,
+                                ),
                               ),
                             ],
                           ),

@@ -358,3 +358,8 @@ Figma 노드: 버튼 `3:31`, `3:33`, 입력창 `22:158`,
 
 프로필·명함·새 내비게이션 공통 부품은 [컴포넌트와 이전 코드 정리 기준](docs/redesign-components.md)을 참고한다.
 미리보기는 `flutter run --dart-define=REDESIGN_PREVIEW=true --dart-define=USE_API=false`로 실행한다.
+
+## 모임 화면 개편 (M01–M22, M17 제외)
+
+[화면별 변경 및 API 연결 범위](docs/meeting-redesign.md)를 참고하세요.
+`flutter run --dart-define=MEETINGS_PREVIEW=true --dart-define=USE_API=false`로 각 화면을 직접 확인할 수 있습니다.

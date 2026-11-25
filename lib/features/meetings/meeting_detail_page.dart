@@ -7,6 +7,7 @@ import 'meeting_controller.dart';
 import 'meeting_repository.dart';
 import 'meeting_registration_panel.dart';
 import 'meeting_comments.dart';
+import 'meeting_navigation.dart';
 
 class MeetingDetailPage extends StatefulWidget {
   const MeetingDetailPage({
@@ -55,6 +56,12 @@ class _MeetingDetailPageState extends State<MeetingDetailPage> {
   }
 
   void _explore() {
+    final hasExploreRoute =
+        context
+            .findAncestorWidgetOfExactType<MaterialApp>()
+            ?.routes
+            ?.containsKey('/explore') ??
+        false;
     final navigator = Navigator.of(context);
     var found = false;
     navigator.popUntil((route) {
@@ -62,24 +69,7 @@ class _MeetingDetailPageState extends State<MeetingDetailPage> {
           route.settings.name == '/explore' || route.settings.name == '/clubs';
       return found || route.isFirst;
     });
-    if (!found) navigator.pushNamed('/explore');
-  }
-
-  void _navigate(SiniearDestination destination) {
-    switch (destination) {
-      case SiniearDestination.home:
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      case SiniearDestination.explore:
-        _explore();
-      case SiniearDestination.calls:
-        Navigator.pushNamed(context, '/calls');
-      case SiniearDestination.meetings:
-        if (_controller!.repository.isRemote) {
-          Navigator.pushNamed(context, '/my-meetings');
-        } else {
-          _upcoming('내 모임');
-        }
-    }
+    if (!found && hasExploreRoute) navigator.pushNamed('/explore');
   }
 
   void _upcoming(String title) => ScaffoldMessenger.of(context)
@@ -167,6 +157,30 @@ class _MeetingDetailPageState extends State<MeetingDetailPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
+                    if (meeting.clubId != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: const BoxDecoration(
+                          color: SiniearColors.tint,
+                          borderRadius: SiniearRadii.control,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              meeting.clubName ?? '동호회 모임',
+                              style: SiniearTypography.formRegular,
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              '가입이 승인된 회원만 참여할 수 있어요',
+                              style: SiniearTypography.formRegular,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     Container(
                       constraints: const BoxConstraints(minHeight: 112),
                       padding: const EdgeInsets.all(16),
@@ -239,7 +253,7 @@ class _MeetingDetailPageState extends State<MeetingDetailPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '작성자 ${meeting.organizer}',
+                                  '${meeting.clubId == null ? '작성자' : '모임장'} ${meeting.organizer}',
                                   style: SiniearTypography.formRegular,
                                 ),
                                 Text(
@@ -269,10 +283,7 @@ class _MeetingDetailPageState extends State<MeetingDetailPage> {
             heightFactor: 1,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
-              child: SiniearBottomNavigation(
-                selectedDestination: SiniearDestination.explore,
-                onDestinationSelected: _navigate,
-              ),
+              child: MeetingNavigation(repository: controller.repository),
             ),
           ),
         ),

@@ -2,6 +2,9 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:siniear_fe/design_system/redesign/redesign.dart';
+import 'package:siniear_fe/features/explore/explore_page.dart';
+import 'package:siniear_fe/features/meetings/my_meetings_page.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -52,7 +55,7 @@ void main() {
       expect(icon.width, 24);
       expect(icon.height, 24);
     }
-    expect(tester.getSize(find.byType(SiniearBottomNavigation)).height, 88);
+    expect(tester.getSize(find.byType(SiniearProfileNavigation)).height, 88);
     expect(tester.takeException(), isNull);
     if (const bool.fromEnvironment('CAPTURE_DESIGN_PREVIEW')) {
       await tester.runAsync(() async {
@@ -69,27 +72,46 @@ void main() {
     }
   });
 
-  testWidgets('Schedule opens and closes today appointment summary', (
-    tester,
-  ) async {
-    setScreen(tester, const Size(400, 1040));
-    await tester.pumpWidget(const SiniearApp());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('내 일정 확인하기'));
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text('함께 걷는 저녁 산책'),
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('닫기'));
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'Meeting tab opens M01 first and Find opens M02, preserving the main page on back',
+    (tester) async {
+      setScreen(tester, const Size(400, 1040));
+      await tester.pumpWidget(const SiniearApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('모임'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MyMeetingsPage), findsOneWidget);
+      expect(find.byType(ExplorePage), findsNothing);
+      expect(find.text('내 모임 및 일정'), findsOneWidget);
+      await tester.tap(find.text('모임 찾기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ExplorePage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(MyMeetingsPage), findsOneWidget);
+      await tester.tap(find.text('홈'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Schedule opens the redesigned meeting calendar and returns home',
+    (tester) async {
+      setScreen(tester, const Size(400, 1040));
+      await tester.pumpWidget(const SiniearApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('내 일정 확인하기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MyMeetingsPage), findsOneWidget);
+      expect(find.text('내 모임 및 일정'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(MyMeetingsPage), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Recommendation opens the matching meeting detail', (
     tester,
@@ -137,9 +159,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<SiniearBottomNavigation>(find.byType(SiniearBottomNavigation))
-          .selectedDestination,
-      SiniearDestination.home,
+          .widget<SiniearProfileNavigation>(
+            find.byType(SiniearProfileNavigation),
+          )
+          .selected,
+      SiniearProfileDestination.home,
     );
     expect(tester.takeException(), isNull);
   });

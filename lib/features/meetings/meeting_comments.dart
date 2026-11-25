@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../design_system/design_system.dart';
+import '../../design_system/redesign/redesign.dart';
 import 'meeting_controller.dart';
 import 'meeting_data.dart';
 import 'meeting_registration_panel.dart';
@@ -12,193 +13,193 @@ class MeetingComments extends StatefulWidget {
 }
 
 class _MeetingCommentsState extends State<MeetingComments> {
-  final _comment = TextEditingController();
   final _reply = TextEditingController();
   final _replyFocus = FocusNode();
+  final _expanded = <String>{};
   String? _replyParent;
   @override
-  void initState() {
-    super.initState();
-    final roots = widget.controller.snapshot.comments.where(
-      (comment) => comment.isOrganizer && !comment.deleted,
-    );
-    if (roots.isNotEmpty) _replyParent = roots.first.id;
-  }
-
-  @override
   void dispose() {
-    _comment.dispose();
     _reply.dispose();
     _replyFocus.dispose();
     super.dispose();
   }
 
-  Future<void> _send({bool reply = false}) async {
-    final input = reply ? _reply : _comment;
-    final ok = await widget.controller.saveComment(
-      input.text,
-      parentId: reply ? _replyParent : null,
+  Future<void> _compose() =>
+      showMeetingCommentComposer(context, widget.controller);
+
+  void _action(MeetingComment comment, SiniearCommentAction action) {
+    if (widget.controller.commentBusy) return;
+    showDialog<void>(
+      context: context,
+      builder: (_) => action == SiniearCommentAction.edit
+          ? _EditCommentDialog(controller: widget.controller, comment: comment)
+          : _DeleteCommentDialog(
+              controller: widget.controller,
+              comment: comment,
+            ),
     );
-    if (mounted && ok) {
-      input.clear();
-      FocusManager.instance.primaryFocus?.unfocus();
-    }
   }
 
-  void _edit(MeetingComment comment) => showDialog<void>(
-    context: context,
-    builder: (_) =>
-        _EditCommentDialog(controller: widget.controller, comment: comment),
-  );
-  void _delete(MeetingComment comment) => showDialog<void>(
-    context: context,
-    builder: (_) =>
-        _DeleteCommentDialog(controller: widget.controller, comment: comment),
-  );
+  Widget _tile(
+    MeetingComment comment, {
+    bool isReply = false,
+    List<MeetingComment> replies = const [],
+  }) {
+    final own = comment.authorId == widget.controller.repository.currentUserId;
+    return SiniearCommentItem(
+      key: ValueKey('comment-${comment.id}'),
+      initial: comment.author.isEmpty ? '?' : comment.author.characters.first,
+      author:
+          '${comment.author}${own
+              ? ' · 나'
+              : comment.isOrganizer
+              ? (widget.controller.snapshot.meeting.clubId == null ? ' · 작성자' : ' · 모임장')
+              : ''}${comment.edited ? ' · 수정됨' : ''}',
+      content: comment.deleted ? '삭제된 댓글이에요.' : comment.body,
+      time: comment.edited ? '수정됨' : '',
+      isReply: isReply,
+      onReply: () {
+        if (comment.deleted || widget.controller.commentBusy) return;
+        setState(() {
+          _replyParent = comment.parentId ?? comment.id;
+          _reply.clear();
+        });
+        _replyFocus.requestFocus();
+      },
+      onAction: own && !comment.deleted && !widget.controller.commentBusy
+          ? (a) => _action(comment, a)
+          : null,
+      replyCount: replies.length,
+      repliesExpanded: _expanded.contains(comment.id),
+      onToggleReplies: () => setState(() {
+        if (!_expanded.add(comment.id)) _expanded.remove(comment.id);
+      }),
+      replies: [for (final reply in replies) _tile(reply, isReply: true)],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
     final comments = controller.snapshot.comments;
     final roots = comments.where((comment) => comment.parentId == null);
-    final count = comments.where((comment) => !comment.deleted).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('댓글 $count', style: SiniearTypography.formMedium),
-        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '댓글 ${comments.where((c) => !c.deleted).length}',
+                style: SiniearTypography.formMedium,
+              ),
+            ),
+            Text(
+              '최신순',
+              style: SiniearTypography.formRegular.copyWith(
+                color: SiniearColors.navInactive,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        SiniearCommentEntry(
+          initial:
+              comments
+                  .where(
+                    (c) => c.authorId == controller.repository.currentUserId,
+                  )
+                  .firstOrNull
+                  ?.author
+                  .characters
+                  .firstOrNull ??
+              '나',
+          onTap: () {
+            if (!controller.commentBusy) _compose();
+          },
+        ),
+        const SizedBox(height: 24),
         for (final comment in roots) ...[
           if (!comment.deleted ||
-              comments.any(
-                (reply) => reply.parentId == comment.id && !reply.deleted,
-              )) ...[
-            _CommentTile(
-              comment: comment,
-              isOwn: comment.authorId == controller.repository.currentUserId,
-              busy: controller.commentBusy,
-              onEdit: () => _edit(comment),
-              onDelete: () => _delete(comment),
-              onReply: () {
-                setState(() => _replyParent = comment.id);
-                _replyFocus.requestFocus();
-              },
+              comments.any((r) => r.parentId == comment.id && !r.deleted)) ...[
+            _tile(
+              comment,
+              replies: comments
+                  .where((r) => r.parentId == comment.id && !r.deleted)
+                  .toList(),
             ),
-            for (final reply in comments.where(
-              (reply) => reply.parentId == comment.id && !reply.deleted,
-            )) ...[
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.only(left: 48),
-                child: _CommentTile(
-                  comment: reply,
-                  isOwn: reply.authorId == controller.repository.currentUserId,
-                  busy: controller.commentBusy,
-                  onEdit: () => _edit(reply),
-                  onDelete: () => _delete(reply),
-                ),
-              ),
-            ],
             if (_replyParent == comment.id && !comment.deleted) ...[
               const SizedBox(height: 16),
               Padding(
-                padding: const EdgeInsets.only(left: 48),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: const BoxDecoration(
-                    color: SiniearColors.soft,
-                    borderRadius: SiniearRadii.field,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        '${comment.author}님에게 답글',
-                        style: SiniearTypography.formRegular,
+                padding: const EdgeInsets.only(left: 56),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      '${comment.author}님에게 답글',
+                      style: SiniearTypography.formRegular.copyWith(
+                        color: SiniearColors.navInactive,
                       ),
-                      const SizedBox(height: 8),
-                      _Composer(
-                        controller: _reply,
-                        focusNode: _replyFocus,
-                        hint: '답글을 입력하세요',
-                        inputKey: const ValueKey('reply-input'),
-                        busy: controller.commentBusy,
-                        onSend: () => _send(reply: true),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 8),
+                    _CommentInput(
+                      key: const ValueKey('reply-input'),
+                      controller: _reply,
+                      focusNode: _replyFocus,
+                      hint: '${comment.author}님에게 답글…',
+                      enabled: !controller.commentBusy,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextButton(
+                            onPressed: controller.commentBusy
+                                ? null
+                                : () => setState(() => _replyParent = null),
+                            child: const Text('취소'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: SiniearButton(
+                            label: '답글 등록',
+                            onPressed: controller.commentBusy
+                                ? null
+                                : () async {
+                                    final ok = await controller.saveComment(
+                                      _reply.text,
+                                      parentId: comment.id,
+                                    );
+                                    if (mounted && ok) {
+                                      setState(() {
+                                        _replyParent = null;
+                                        _reply.clear();
+                                        _expanded.add(comment.id);
+                                      });
+                                    }
+                                  },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
           ],
         ],
-        _Composer(
-          controller: _comment,
-          hint: '댓글을 입력하세요',
-          inputKey: const ValueKey('comment-input'),
-          busy: controller.commentBusy,
-          onSend: () => _send(),
-        ),
-        if (controller.commentError != null) ...[
-          const SizedBox(height: 8),
+        if (controller.commentError != null && _replyParent != null)
           Text(
             controller.commentError!,
             style: SiniearTypography.formRegular.copyWith(
               color: SiniearColors.danger,
             ),
           ),
-        ],
       ],
     );
   }
-}
-
-class _Composer extends StatelessWidget {
-  const _Composer({
-    required this.controller,
-    required this.hint,
-    required this.inputKey,
-    required this.busy,
-    required this.onSend,
-    this.focusNode,
-  });
-  final TextEditingController controller;
-  final String hint;
-  final Key inputKey;
-  final bool busy;
-  final VoidCallback onSend;
-  final FocusNode? focusNode;
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final input = _CommentInput(
-        key: inputKey,
-        controller: controller,
-        hint: hint,
-        enabled: !busy,
-        focusNode: focusNode,
-      );
-      final button = SiniearButton(
-        label: '등록',
-        formTypography: true,
-        onPressed: busy ? null : onSend,
-      );
-      if (constraints.maxWidth < 240 ||
-          MediaQuery.textScalerOf(context).scale(16) > 20) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [input, const SizedBox(height: 8), button],
-        );
-      }
-      return Row(
-        children: [
-          Expanded(child: input),
-          const SizedBox(width: 8),
-          SizedBox(width: 80, child: button),
-        ],
-      );
-    },
-  );
 }
 
 class _CommentInput extends StatelessWidget {
@@ -209,12 +210,14 @@ class _CommentInput extends StatelessWidget {
     this.enabled = true,
     this.focusNode,
     this.multiline = false,
+    this.compact = false,
   });
   final TextEditingController controller;
   final String hint;
   final bool enabled;
   final FocusNode? focusNode;
   final bool multiline;
+  final bool compact;
   @override
   Widget build(BuildContext context) => Semantics(
     label: hint,
@@ -223,113 +226,26 @@ class _CommentInput extends StatelessWidget {
       focusNode: focusNode,
       enabled: enabled,
       style: SiniearTypography.formRegular,
-      minLines: multiline ? 4 : null,
+      minLines: multiline ? (compact ? 2 : 4) : null,
       maxLines: multiline ? null : 1,
       maxLength: 5000,
       decoration: InputDecoration(
         hintText: hint,
         counterText: '',
         hintStyle: SiniearTypography.formRegular.copyWith(
-          color: SiniearColors.navInactive,
+          color: compact ? SiniearColors.text : SiniearColors.navInactive,
         ),
-        contentPadding: EdgeInsets.fromLTRB(16, 15, 16, multiline ? 7 : 15),
-        constraints: BoxConstraints(minHeight: multiline ? 120 : 56),
+        contentPadding: EdgeInsets.fromLTRB(
+          16,
+          15,
+          16,
+          multiline ? (compact ? 33 : 7) : 15,
+        ),
+        constraints: BoxConstraints(
+          minHeight: multiline ? (compact ? 96 : 120) : 56,
+        ),
       ),
     ),
-  );
-}
-
-class _CommentTile extends StatelessWidget {
-  const _CommentTile({
-    required this.comment,
-    required this.isOwn,
-    required this.busy,
-    required this.onEdit,
-    required this.onDelete,
-    this.onReply,
-  });
-  final MeetingComment comment;
-  final bool isOwn;
-  final bool busy;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  final VoidCallback? onReply;
-  @override
-  Widget build(BuildContext context) {
-    final controls = !comment.deleted && (isOwn || onReply != null);
-    final content = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '${comment.author}${isOwn
-              ? ' · 나'
-              : comment.isOrganizer
-              ? ' · 작성자'
-              : ''}${comment.edited ? ' · 수정됨' : ''}',
-          style: SiniearTypography.formRegular,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          comment.deleted ? '삭제된 댓글이에요.' : comment.body,
-          style: SiniearTypography.formRegular,
-        ),
-        if (controls) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (isOwn) ...[
-                _CommentAction(label: '수정', onPressed: busy ? null : onEdit),
-                _CommentAction(label: '삭제', onPressed: busy ? null : onDelete),
-              ] else
-                _CommentAction(
-                  label: '답글 달기',
-                  tint: true,
-                  onPressed: busy ? null : onReply,
-                ),
-            ],
-          ),
-        ],
-      ],
-    );
-    return isOwn
-        ? Container(
-            padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              color: SiniearColors.soft,
-              borderRadius: SiniearRadii.control,
-            ),
-            child: content,
-          )
-        : content;
-  }
-}
-
-class _CommentAction extends StatelessWidget {
-  const _CommentAction({
-    required this.label,
-    required this.onPressed,
-    this.tint = false,
-  });
-  final String label;
-  final VoidCallback? onPressed;
-  final bool tint;
-  @override
-  Widget build(BuildContext context) => OutlinedButton(
-    onPressed: onPressed,
-    style: OutlinedButton.styleFrom(
-      textStyle: SiniearTypography.formRegular,
-      minimumSize: Size(tint ? 112 : 80, 48),
-      padding: const EdgeInsets.all(8),
-      backgroundColor: tint ? SiniearColors.tint : SiniearColors.background,
-      side: BorderSide(color: tint ? Colors.transparent : SiniearColors.border),
-      shape: RoundedRectangleBorder(
-        borderRadius: tint ? SiniearRadii.field : SiniearRadii.control,
-      ),
-    ),
-    child: Text(label),
   );
 }
 
@@ -461,3 +377,133 @@ class _DeleteCommentDialog extends StatelessWidget {
     ),
   );
 }
+
+Future<void> showMeetingCommentComposer(
+  BuildContext context,
+  MeetingController controller,
+) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: SiniearColors.background,
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+  ),
+  builder: (_) => _NewCommentSheet(controller: controller),
+);
+
+class _NewCommentSheet extends StatefulWidget {
+  const _NewCommentSheet({required this.controller});
+  final MeetingController controller;
+  @override
+  State<_NewCommentSheet> createState() => _NewCommentSheetState();
+}
+
+class _NewCommentSheetState extends State<_NewCommentSheet> {
+  final input = TextEditingController();
+  MeetingController get controller => widget.controller;
+  @override
+  void dispose() {
+    input.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext sheetContext) => ListenableBuilder(
+    listenable: controller,
+    builder: (_, _) => SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          24,
+          24,
+          24 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 272),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('댓글 작성', style: SiniearTypography.formMedium),
+              const SizedBox(height: 16),
+              const Text(
+                '모임에 대한 이야기를 남겨주세요',
+                style: SiniearTypography.formRegular,
+              ),
+              const SizedBox(height: 16),
+              _CommentInput(
+                key: const ValueKey('comment-input'),
+                controller: input,
+                hint: '댓글을 입력하세요',
+                multiline: true,
+                compact: true,
+                enabled: !controller.commentBusy,
+              ),
+              const SizedBox(height: 16),
+              if (controller.commentError != null)
+                Text(
+                  controller.commentError!,
+                  style: SiniearTypography.formRegular.copyWith(
+                    color: SiniearColors.danger,
+                  ),
+                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: controller.commentBusy
+                          ? null
+                          : () => Navigator.pop(sheetContext),
+                      style: TextButton.styleFrom(
+                        foregroundColor: SiniearColors.text,
+                        textStyle: SiniearTypography.formMedium,
+                        minimumSize: const Size(0, 56),
+                      ),
+                      child: const Text('취소'),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: SiniearButton(
+                      label: '등록',
+                      formTypography: true,
+                      onPressed: controller.commentBusy
+                          ? null
+                          : () async {
+                              final ok = await controller.saveComment(
+                                input.text,
+                              );
+                              if (sheetContext.mounted && ok) {
+                                Navigator.pop(sheetContext);
+                              }
+                            },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> showMeetingCommentEdit(
+  BuildContext context,
+  MeetingController controller,
+  MeetingComment comment,
+) => showDialog<void>(
+  context: context,
+  builder: (_) => _EditCommentDialog(controller: controller, comment: comment),
+);
+Future<void> showMeetingCommentDelete(
+  BuildContext context,
+  MeetingController controller,
+  MeetingComment comment,
+) => showDialog<void>(
+  context: context,
+  builder: (_) =>
+      _DeleteCommentDialog(controller: controller, comment: comment),
+);

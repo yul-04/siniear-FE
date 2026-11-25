@@ -360,6 +360,12 @@ void main() {
       expect(canceled.registration, MeetingRegistration.canceled);
       expect(canceled.participants, 0);
       expect(
+        repo.registrationHistory
+            .singleWhere((row) => row.meeting.id == meeting.id)
+            .registration,
+        MeetingRegistration.canceled,
+      );
+      expect(
         backend.requests
             .firstWhere((r) => r.method == 'DELETE')
             .headers['If-Match'],
@@ -454,6 +460,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('[테스트] 그룹 없는 독립 모임'), findsOneWidget);
       expect(find.text('아침 공원 산책'), findsNothing);
+      await tester.tap(find.text('모임'));
+      await tester.pumpAndSettle();
+      expect(find.text('내 모임 및 일정'), findsOneWidget);
+      expect(find.byType(ExplorePage), findsNothing);
       await tester.tap(find.text('모임 찾기'));
       await tester.pumpAndSettle();
       expect(find.byType(ExplorePage), findsOneWidget);
@@ -474,7 +484,9 @@ void main() {
       );
       await tester.tap(find.text('다른 동호회 이름이나 관심사 검색'));
       await tester.pumpAndSettle();
-      expect(find.text('다른 동호회 검색 화면을 준비하고 있어요.'), findsOneWidget);
+      expect(find.text('동호회 검색'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       final title = find.text('[테스트] 참가 신청 가능한 산책');
       await tester.ensureVisible(title);
       await tester.tap(title);

@@ -186,7 +186,7 @@ void main() {
   );
 
   testWidgets(
-    'Home quick action and navigation, plus Explore entry, reach Calls and preserve back stack',
+    'Home keeps calls entry while redesigned Explore uses meeting navigation',
     (tester) async {
       screen(tester);
       await tester.pumpWidget(const SiniearApp());
@@ -205,10 +205,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '그림');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('안부전화'));
+      expect(find.text('안부전화'), findsNothing);
+      await tester.tap(find.text('내 모임'));
       await tester.pumpAndSettle();
-      expect(find.byType(CallsPage), findsOneWidget);
-      await tester.tap(find.text('모임 탐색'));
+      expect(find.text('내 모임 및 일정'), findsOneWidget);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(ExplorePage), findsOneWidget);
       expect(
@@ -220,6 +221,9 @@ void main() {
       await tester.tap(find.text('안부전화').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('모임 탐색'));
+      await tester.pumpAndSettle();
+      expect(find.text('내 모임 및 일정'), findsOneWidget);
+      await tester.tap(find.text('모임 찾기'));
       await tester.pumpAndSettle();
       expect(find.byType(ExplorePage), findsOneWidget);
       await tester.tap(find.text('홈'));

@@ -9,6 +9,7 @@ import '../features/home/home_data.dart';
 import '../features/meetings/meeting_detail_page.dart';
 import '../features/meetings/meeting_draft.dart';
 import '../features/meetings/meeting_repository.dart';
+import '../features/meetings/my_meetings_page.dart';
 import 'api_meeting_repository.dart';
 
 class ApiDataPage extends StatefulWidget {
@@ -217,34 +218,7 @@ class ApiMyMeetingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ApiDataPage(
     repository: repository,
-    builder: (context, refresh) => Scaffold(
-      appBar: AppBar(title: const Text('내 참가 일정')),
-      body: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(24),
-        children: [
-          if (repository.myMeetings.isEmpty)
-            const Text('참가 신청한 모임이 없어요.', style: SiniearTypography.medium),
-          for (final meeting in repository.myMeetings) ...[
-            SiniearMeetingCard(
-              category: meeting.category,
-              title: meeting.title,
-              when: meeting.when,
-              where: meeting.location,
-              onTap: () async {
-                await MeetingDetailPage.open(
-                  context,
-                  meeting,
-                  repository: repository,
-                );
-                await refresh();
-              },
-            ),
-            const SizedBox(height: 16),
-          ],
-        ],
-      ),
-    ),
+    builder: (context, refresh) => MyMeetingsPage(repository: repository),
   );
 }
 
