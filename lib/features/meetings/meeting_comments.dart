@@ -53,7 +53,7 @@ class _MeetingCommentsState extends State<MeetingComments> {
           '${comment.author}${own
               ? ' · 나'
               : comment.isOrganizer
-              ? (widget.controller.snapshot.meeting.clubId == null ? ' · 작성자' : ' · 모임장')
+              ? (widget.controller.snapshot.meeting.clubId == null ? ' · 작성자' : ' · 개설자')
               : ''}${comment.edited ? ' · 수정됨' : ''}',
       content: comment.deleted ? '삭제된 댓글이에요.' : comment.body,
       time: comment.edited ? '수정됨' : '',

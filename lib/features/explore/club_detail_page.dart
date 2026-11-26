@@ -186,13 +186,6 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
                     ),
                     const SizedBox(height: 16),
                   ],
-                  if (_status == ClubDetailStatus.member) ...[
-                    const SizedBox(height: 24),
-                    const Text(
-                      '회원은 일정에 참가할 수 있어요\n일정 작성은 모임장만 할 수 있어요',
-                      style: SiniearTypography.formRegular,
-                    ),
-                  ],
                 ] else
                   _noticeCard(
                     _status == ClubDetailStatus.pending
@@ -208,39 +201,32 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
           ),
         ),
       ),
-      bottomNavigationBar: _status == ClubDetailStatus.member
-          ? null
-          : SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 16,
-                ),
-                child: SiniearButton(
-                  formTypography: true,
-                  label: _status == ClubDetailStatus.leader
-                      ? '동호회 모임 만들기'
-                      : _status == ClubDetailStatus.pending
-                      ? '가입 승인 대기 중'
-                      : '동호회 가입 신청하기',
-                  onPressed: _status == ClubDetailStatus.pending
-                      ? null
-                      : _status == ClubDetailStatus.leader
-                      ? _create
-                      : () {
-                          if (_repository!.isRemote) {
-                            _notice(
-                              '동호회 가입·승인 API 연동이 필요해요. 가입 신청은 아직 전송되지 않았어요.',
-                            );
-                            return;
-                          }
-                          setState(() => _status = ClubDetailStatus.pending);
-                          widget.onJoinRequested?.call();
-                        },
-                ),
-              ),
-            ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: SiniearButton(
+            formTypography: true,
+            label: approved
+                ? '동호회 모임 만들기'
+                : _status == ClubDetailStatus.pending
+                ? '가입 승인 대기 중'
+                : '동호회 가입 신청하기',
+            onPressed: _status == ClubDetailStatus.pending
+                ? null
+                : approved
+                ? _create
+                : () {
+                    if (_repository!.isRemote) {
+                      _notice('동호회 가입·승인 API 연동이 필요해요. 가입 신청은 아직 전송되지 않았어요.');
+                      return;
+                    }
+                    setState(() => _status = ClubDetailStatus.pending);
+                    widget.onJoinRequested?.call();
+                  },
+          ),
+        ),
+      ),
     );
   }
 

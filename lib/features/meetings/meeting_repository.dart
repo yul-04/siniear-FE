@@ -63,11 +63,10 @@ class InMemoryMeetingRepository extends MeetingRepository {
       final eligible = _memberships().where(
         (item) =>
             item.id == draft.clubId &&
-            item.status == ClubMembershipStatus.approved &&
-            item.role == ClubRole.leader,
+            item.status == ClubMembershipStatus.approved,
       );
       if (eligible.isEmpty) {
-        throw const MeetingRequestException('해당 동호회의 모임장만 일정을 게시할 수 있어요.');
+        throw const MeetingRequestException('가입 승인된 동호회 회원만 일정을 게시할 수 있어요.');
       }
       club = eligible.first;
     }
@@ -96,7 +95,7 @@ class InMemoryMeetingRepository extends MeetingRepository {
       description: draft.description.trim(),
       summary: '관심사가 같은 이웃과\n함께하는 모임이에요.',
       organizer: '햇살산책',
-      organizerInfo: club == null ? '번개모임 작성자' : '동호회 모임장',
+      organizerInfo: club == null ? '번개모임 작성자' : '동호회 모임 개설자',
     );
     final result = _save(MeetingSnapshot.initial(meeting));
     _createdIds.insert(0, id);

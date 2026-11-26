@@ -404,7 +404,7 @@ void main() {
     },
   );
   test(
-    'Creates independent and owned group schedules with exact allowed fields',
+    'Creates independent and group schedules for owners and members with exact allowed fields',
     () async {
       final backend = Backend();
       final repo = backend.repo('owner');
@@ -443,10 +443,8 @@ void main() {
       final memberRepo = backend.repo();
       addTearDown(memberRepo.dispose);
       await memberRepo.refresh();
-      await expectLater(
-        memberRepo.create(draft(groupId)),
-        throwsA(isA<Exception>()),
-      );
+      await memberRepo.create(draft(groupId));
+      expect(backend.requests.last.url.path, '/api/groups/$groupId/meetings');
     },
   );
   testWidgets(
@@ -585,7 +583,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('＋ 동호회 모임 만들기'));
     await tester.pumpAndSettle();
-    expect(find.text('운영 중인 동호회 2개'), findsOneWidget);
+    expect(find.text('가입한 동호회 2개'), findsOneWidget);
     await tester.tap(find.text('선택한 동호회로 계속'));
     await tester.pumpAndSettle();
     expect(find.text('이 동호회의 일정으로 게시돼요.'), findsOneWidget);

@@ -25,7 +25,7 @@ class ClubMeetingsContent extends StatelessWidget {
   final ValueChanged<ClubMembership> onCreateMeeting;
 
   void _createMeeting(BuildContext context) {
-    final clubs = data.managedClubs;
+    final clubs = data.approvedClubs;
     if (clubs.isEmpty) return;
     onCreateMeeting(
       clubs.firstWhere(
@@ -52,7 +52,7 @@ class ClubMeetingsContent extends StatelessWidget {
     final clubs = data.approvedClubs;
     final meetings = data.meetingsFor(selectedClubId);
     final clubsById = {for (final club in clubs) club.id: club};
-    final spacing = data.canCreateMeeting ? 16.0 : 24.0;
+    final spacing = data.managedClubs.isNotEmpty ? 16.0 : 24.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -63,7 +63,7 @@ class ClubMeetingsContent extends StatelessWidget {
               SiniearChoiceButton(
                 label: '전체',
                 selected: selectedClubId == null,
-                textStyle: data.canCreateMeeting
+                textStyle: data.managedClubs.isNotEmpty
                     ? SiniearTypography.formRegular
                     : SiniearTypography.formMedium,
                 onPressed: () => onClubSelected(null),
@@ -74,7 +74,7 @@ class ClubMeetingsContent extends StatelessWidget {
                   label: club.filterLabel,
                   selected: selectedClubId == club.id,
                   minWidth: 128,
-                  textStyle: data.canCreateMeeting
+                  textStyle: data.managedClubs.isNotEmpty
                       ? SiniearTypography.formRegular
                       : SiniearTypography.formMedium,
                   onPressed: () => onClubSelected(club.id),

@@ -59,7 +59,7 @@ class ClubMeetingsData {
   List<ClubMembership> get managedClubs =>
       approvedClubs.where((club) => club.role == ClubRole.leader).toList();
 
-  bool get canCreateMeeting => managedClubs.isNotEmpty;
+  bool get canCreateMeeting => approvedClubs.isNotEmpty;
 
   List<ClubMeeting> meetingsFor(String? clubId) {
     final approvedIds = approvedClubs.map((club) => club.id).toSet();

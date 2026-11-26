@@ -13,6 +13,7 @@ import 'package:siniear_fe/features/meetings/meeting_repository.dart';
 import 'package:siniear_fe/features/meetings/meeting_data.dart';
 import 'package:siniear_fe/features/meetings/my_meetings_page.dart';
 import 'package:siniear_fe/features/meetings/meeting_detail_page.dart';
+import 'package:siniear_fe/features/meetings/meeting_create_page.dart';
 import 'package:siniear_fe/features/explore/explore_page.dart';
 import 'package:siniear_fe/features/explore/club_directory_page.dart';
 import 'package:siniear_fe/design_system/redesign/redesign.dart';
@@ -132,9 +133,9 @@ void main() {
         await tester.pumpAndSettle();
         await tester.pump();
         expect(find.text('M01–M22 화면 미리보기').hitTestable(), findsNothing);
-        if (number == 9) expect(find.text('운영 모임 선택'), findsOneWidget);
+        if (number == 9) expect(find.text('동호회 선택'), findsOneWidget);
         if (number == 10) {
-          expect(find.text('운영 중인 동호회가 없어요'), findsOneWidget);
+          expect(find.text('가입한 동호회가 없어요'), findsOneWidget);
           expect(
             tester
                 .getSize(find.byKey(const ValueKey('empty-managed-clubs')))
@@ -317,7 +318,7 @@ void main() {
     expect(find.text('가입 신청을 보냈어요'), findsNothing);
   });
   testWidgets(
-    'Members see only their club schedules without organizer controls',
+    'Approved members see their club schedules and can open creation',
     (tester) async {
       screen(tester);
       await tester.pumpWidget(
@@ -333,7 +334,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('아침 공원 산책'), findsOneWidget);
       expect(find.text('함께 그리는 수채화'), findsNothing);
-      expect(find.text('동호회 모임 만들기'), findsNothing);
+      expect(find.text('동호회 모임 만들기'), findsOneWidget);
+      await tester.tap(find.text('동호회 모임 만들기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MeetingCreatePage), findsOneWidget);
       expect(find.text('동호회 배지 관리'), findsNothing);
     },
   );

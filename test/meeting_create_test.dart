@@ -499,17 +499,14 @@ void main() {
     });
   }
   testWidgets(
-    '16 to 17 posting returns to the selected club without leaking into lightning',
+    'Approved member posting returns to the selected club without leaking into lightning',
     (tester) async {
       screen(tester, size: const Size(400, 1040));
       final repo = InMemoryMeetingRepository(
-        memberships: () => ClubMeetingsData.leaderSample.memberships,
+        memberships: () => ClubMeetingsData.sample.memberships,
       );
       await tester.pumpWidget(
-        SiniearApp(
-          clubData: ClubMeetingsData.leaderSample,
-          meetingRepository: repo,
-        ),
+        SiniearApp(clubData: ClubMeetingsData.sample, meetingRepository: repo),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('모임 찾기'));
@@ -518,7 +515,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('＋ 동호회 모임 만들기'));
       await tester.pumpAndSettle();
-      expect(find.text('운영 모임 선택'), findsOneWidget);
+      expect(find.text('동호회 선택'), findsOneWidget);
       await tester.tap(find.text('선택한 동호회로 계속'));
       await tester.pumpAndSettle();
       expect(find.text('동호회 모임 만들기'), findsOneWidget);

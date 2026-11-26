@@ -253,7 +253,7 @@ class _MeetingDetailPageState extends State<MeetingDetailPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${meeting.clubId == null ? '작성자' : '모임장'} ${meeting.organizer}',
+                                  '${meeting.clubId == null ? '작성자' : '개설자'} ${meeting.organizer}',
                                   style: SiniearTypography.formRegular,
                                 ),
                                 Text(

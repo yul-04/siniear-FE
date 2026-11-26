@@ -367,7 +367,7 @@ class SiniearGroupCard extends StatelessWidget {
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [
-        Color(0xA61D961B),
+        SiniearColors.primaryGradient,
         Color(0xFFD9EFD8),
         Colors.white,
         Colors.white,
@@ -463,7 +463,7 @@ class SiniearGroupCardBack extends StatelessWidget {
       begin: Alignment.bottomCenter,
       end: Alignment.topCenter,
       colors: [
-        Color(0xA61D961B),
+        SiniearColors.primaryGradient,
         Color(0xFFD9EFD8),
         Colors.white,
         Colors.white,

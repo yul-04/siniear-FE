@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 /// Values from Figma's 신이어 component library.
 abstract final class SiniearColors {
-  static const primary = Color(0xFF1D961B);
+  static const primary = Color(0xFF166534);
+  static const onPrimary = Color(0xFFFFFFFF);
+  static const primaryGradient = Color(0xA6166534);
   static const background = Color(0xFFFFFFFF);
   static const text = Color(0xFF000000);
   static const border = Color(0xFFDDE4DC);
-  static const tint = Color(0xFFEFF8EE);
+  static const tint = Color(0xFFEFF7EF);
   static const soft = Color(0xFFF7F8F6);
   static const navInactive = Color(0xFF818181);
   static const danger = Color(0xFFDC3535);

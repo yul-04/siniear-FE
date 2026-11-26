@@ -308,11 +308,19 @@ class _MyMeetingsPageState extends State<MyMeetingsPage> {
                 children: [
                   Text(
                     const ['월', '화', '수', '목', '금', '토', '일'][date.weekday - 1],
-                    style: SiniearTypography.regular,
+                    style: SiniearTypography.regular.copyWith(
+                      color: selected
+                          ? SiniearColors.onPrimary
+                          : SiniearColors.text,
+                    ),
                   ),
                   Text(
                     '${date.day}',
-                    style: SiniearTypography.medium,
+                    style: SiniearTypography.medium.copyWith(
+                      color: selected
+                          ? SiniearColors.onPrimary
+                          : SiniearColors.text,
+                    ),
                     softWrap: false,
                   ),
                 ],

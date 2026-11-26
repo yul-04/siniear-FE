@@ -115,7 +115,7 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
       description: data['description'] as String,
       summary: data['description'] as String,
       organizer: data['owner_id'] == currentUserId ? '내가 개설한 모임' : '모임 개설자',
-      organizerInfo: data['group_id'] == null ? '번개모임 개설자' : '동호회 모임장',
+      organizerInfo: data['group_id'] == null ? '번개모임 개설자' : '동호회 모임 개설자',
       isStarted: !start.isAfter(koreaNow()),
       startAt: start,
       endAt: end,
@@ -228,10 +228,8 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
     String path = 'meetings';
     if (draft.clubId != null) {
       final club = group(draft.clubId);
-      if (club == null ||
-          club['owner_id'] != currentUserId ||
-          club['status'] != 'active') {
-        throw const MeetingRequestException('운영 중인 동호회의 모임장만 게시할 수 있어요.');
+      if (club == null || club['status'] != 'active') {
+        throw const MeetingRequestException('활동 중인 동호회에만 모임을 게시할 수 있어요.');
       }
       path = 'groups/${draft.clubId}/meetings';
     } else {

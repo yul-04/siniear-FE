@@ -42,7 +42,7 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
   bool get _isClub => widget.clubId != null;
   ClubMembership? get _club {
     final data = ClubAccountScope.maybeOf(context) ?? widget.clubData;
-    for (final club in data.managedClubs) {
+    for (final club in data.approvedClubs) {
       if (club.id == widget.clubId) return club;
     }
     return null;
@@ -450,7 +450,7 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _club?.name ?? '모임장 권한이 없는 동호회예요.',
+                              _club?.name ?? '가입 승인이 필요한 동호회예요.',
                               style: SiniearTypography.formRegular,
                             ),
                             const SizedBox(height: 8),
@@ -588,7 +588,7 @@ class _MeetingCreatePageState extends State<MeetingCreatePage> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      '${_isClub ? '모임장만 일정을 게시할 수 있어요.' : '누구나 번개모임을 새로 만들 수 있어요.'}\n종료는 시작 이후로 설정해 주세요.\n신청 마감은 시작 시각을 넘길 수 없어요.',
+                      '${_isClub ? '가입한 회원 누구나 일정을 게시할 수 있어요.' : '누구나 번개모임을 새로 만들 수 있어요.'}\n종료는 시작 이후로 설정해 주세요.\n신청 마감은 시작 시각을 넘길 수 없어요.',
                       style: SiniearTypography.formRegular,
                     ),
                     if (_requestError != null) ...[
