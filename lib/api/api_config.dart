@@ -17,6 +17,21 @@ class ApiConfig {
   final String account;
   final String regionCode;
   final String regionLabel;
+  ApiConfig copyWith({
+    String? token,
+    String? userId,
+    String? seniorId,
+    String? regionCode,
+    String? regionLabel,
+  }) => ApiConfig(
+    origin: origin,
+    token: token ?? this.token,
+    userId: userId ?? this.userId,
+    seniorId: seniorId ?? this.seniorId,
+    account: account,
+    regionCode: regionCode ?? this.regionCode,
+    regionLabel: regionLabel ?? this.regionLabel,
+  );
   static const accounts = {
     'owner': (
       'dde53251-facf-5910-bc25-27d6e173e2d7',
@@ -40,7 +55,9 @@ class ApiConfig {
       'DEV_ACCOUNT',
       defaultValue: 'member',
     );
-    final fixture = kDebugMode ? accounts[account] : null;
+    final fixture = kDebugMode && const bool.fromEnvironment('DEV_AUTH')
+        ? accounts[account]
+        : null;
     final user = const String.fromEnvironment('API_USER_ID').isNotEmpty
         ? const String.fromEnvironment('API_USER_ID')
         : fixture?.$1 ?? '';
@@ -56,7 +73,11 @@ class ApiConfig {
           : fixture?.$2 ?? '',
       token: const String.fromEnvironment('API_TOKEN').isNotEmpty
           ? const String.fromEnvironment('API_TOKEN')
-          : (kDebugMode && user.isNotEmpty ? 'dev:$user' : ''),
+          : (kDebugMode &&
+                    const bool.fromEnvironment('DEV_AUTH') &&
+                    user.isNotEmpty
+                ? 'dev:$user'
+                : ''),
       account: account,
       regionCode: const String.fromEnvironment(
         'API_REGION_CODE',

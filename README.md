@@ -3,10 +3,12 @@
 Figma 디자인의 공통 테마와 위젯을 적용한 Flutter 프로젝트입니다.
 현재 앱 시작 화면은 Figma의 `01 · 메인 홈`입니다.
 공통 디자인 미리보기는 `/design-system` 경로로 유지합니다.
+신규 가입은 L03 → L04 → N00-A 순서로 연결하며, 첫 방문 홈은 `flutter run --dart-define=FIRST_VISIT_PREVIEW=true`로 확인할 수 있습니다.
 
 ## 실제 백엔드 연동
 
-기본 `flutter run`은 GCP 공동 테스트 API를 사용합니다. 디버그 기본 계정은 **member**입니다.
+기본 `flutter run`은 카카오 로그인부터 시작합니다. [로그인 연결 설정](docs/kakao-login.md)을 먼저 확인하세요.
+디버그 로그인 화면의 상단 소개 문구를 길게 누르거나 `--dart-define=USE_API=false`로 로그인 없이 로컬 화면을 확인할 수 있습니다.
 홈 추천·오늘 참가 일정, 번개모임 탐색·검색·상세·작성, 동호회 일정 탐색·승인된 회원 작성,
 내 참가 일정·신청·개별 취소를 서버 데이터에 연결했습니다.
 목록을 아래로 당겨 새로고침할 수 있습니다. 로딩·빈 목록·연결 오류를 구분하고,
@@ -14,9 +16,9 @@ Figma 디자인의 공통 테마와 위젯을 적용한 Flutter 프로젝트입�
 
 ```powershell
 flutter run
-flutter run --dart-define=DEV_ACCOUNT=owner
-flutter run --dart-define=DEV_ACCOUNT=other
-flutter run --dart-define=DEV_ACCOUNT=unverified
+flutter run --dart-define=DEV_AUTH=true --dart-define=DEV_ACCOUNT=owner
+flutter run --dart-define=DEV_AUTH=true --dart-define=DEV_ACCOUNT=other
+flutter run --dart-define=DEV_AUTH=true --dart-define=DEV_ACCOUNT=unverified
 ```
 
 `owner`는 본인이 개설한 그룹의 일정 작성 버튼을 확인하는 용도이며 전역 관리자가 아닙니다.
@@ -33,10 +35,11 @@ flutter run --dart-define-from-file=config/api.local.json
 ```
 
 - `API_ORIGIN`: 공개 서버 origin. `/api`를 붙여도 중복하지 않지만 `/api/health` 전체 주소는 넣지 않습니다.
-- `DEV_ACCOUNT`: member / owner / other / unverified. **디버그 실행에서만** 공동 개발 계정을 기본 제공합니다.
+- `KAKAO_NATIVE_APP_KEY`: 신이어 서비스용 Kakao Developers 앱의 네이티브 앱 키.
+- `DEV_AUTH=true`와 `DEV_ACCOUNT`: 개발 인증이 서버에서 활성화된 경우에만 디버그 계정을 선택합니다. 기본값은 비활성입니다.
 - `API_REGION_CODE` / `API_REGION_LABEL`: 기본 `11110` / `테스트 지역`. 코드와 화면 표시 이름을 분리합니다.
 - 별도 인증 연동 시 `API_TOKEN`, `API_SENIOR_ID`, 선택적으로 `API_USER_ID`를 지정합니다.
-  release/profile 실행에는 기본 개발 토큰을 주입하지 않습니다. 실제 로그인·토큰 갱신은 아직 없습니다.
+  release/profile 실행에는 개발 토큰을 주입하지 않습니다. 카카오 토큰 교환, 서버 토큰 보관·단일 갱신, 첫 프로필 등록을 지원합니다.
 
 UI의 `참가 신청`·`게시하기`·`취소`를 누르면 공유 서버 데이터를 변경합니다.
 GET은 커서를 따라 모든 페이지를 읽고, 시각은 UTC 응답을 한국 시간으로 표시하며 생성 시 `+09:00`을 보냅니다.
@@ -54,7 +57,7 @@ GET은 커서를 따라 모든 페이지를 읽고, 시각은 UTC 응답을 한�
   키워드 아래의 동호회 검색은 준비 중 안내로 연결합니다.
 - 댓글 API는 **그룹 게시글**에 대한 API입니다. 일정 상세의 예시 댓글을 여기에 임의 연결하지 않으며
   API 모드에서는 일정 댓글 입력을 숨깁니다. 게시판 화면 연동은 후속 작업입니다.
-- 회원 프로필·표시 이름 API가 없어 홈 인사말은 이름 대신 `회원`으로 표시합니다.
+- 로그인 시 본인 프로필을 조회합니다. 홈 표시 이름 등 기존 화면의 프로필 데이터 바인딩은 별도 연동이 필요합니다.
 - 안부전화는 예시 화면임을 표시하며 실제 예약·발신 API에 연결하지 않았습니다.
 
 Figma 예시 데이터로 실행하려면 아래 옵션을 사용합니다. 아래 화면별 설명의 고정 예시 데이터는 이 모드 기준입니다.

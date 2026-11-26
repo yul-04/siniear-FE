@@ -20,11 +20,20 @@ class ApiException extends MeetingRequestException {
 
 class ApiClient {
   ApiClient(
-    this.config, {
+    ApiConfig config, {
     http.Client? client,
     this.timeout = const Duration(seconds: 15),
-  }) : _client = client ?? http.Client();
-  final ApiConfig config;
+    ApiConfig Function()? configProvider,
+    this.onUnauthorized,
+    this.onAuthenticationRejected,
+  }) : _initialConfig = config,
+       _configProvider = configProvider,
+       _client = client ?? http.Client();
+  final ApiConfig _initialConfig;
+  final ApiConfig Function()? _configProvider;
+  final Future<void> Function()? onUnauthorized;
+  final Future<void> Function()? onAuthenticationRejected;
+  ApiConfig get config => _configProvider?.call() ?? _initialConfig;
   final http.Client _client;
   final Duration timeout;
   Uri uri(String path, [Map<String, String>? query]) {
@@ -49,14 +58,16 @@ class ApiClient {
     Map<String, String>? query,
     Map<String, String>? headers,
     Map<String, dynamic>? body,
+    bool authenticated = true,
+    bool retryAuthentication = true,
   }) async {
-    if (config.token.isEmpty || config.seniorId.isEmpty) {
+    if (authenticated && config.token.isEmpty) {
       throw const ApiException('API 인증 계정 설정을 확인해 주세요.', code: 'CONFIG_ERROR');
     }
     final request = http.Request(method, uri(path, query));
     request.headers.addAll({
       'Accept': 'application/json',
-      'Authorization': 'Bearer ${config.token}',
+      if (authenticated) 'Authorization': 'Bearer ${config.token}',
       ...?headers,
     });
     if (body != null) {
@@ -78,6 +89,27 @@ class ApiClient {
         '서버에 연결하지 못했어요. 인터넷 연결과 서버 주소를 확인해 주세요.',
         uncertain: method != 'GET',
       );
+    }
+    if (response.statusCode == 401 &&
+        authenticated &&
+        retryAuthentication &&
+        onUnauthorized != null) {
+      // A concurrent request may already have renewed the shared session.
+      if (request.headers['Authorization'] == 'Bearer ${config.token}') {
+        await onUnauthorized!();
+      }
+      return this.request(
+        method,
+        path,
+        query: query,
+        headers: headers,
+        body: body,
+        authenticated: true,
+        retryAuthentication: false,
+      );
+    }
+    if (response.statusCode == 401 && authenticated && !retryAuthentication) {
+      await onAuthenticationRejected?.call();
     }
     dynamic payload;
     if (response.bodyBytes.isNotEmpty) {

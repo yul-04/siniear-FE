@@ -11,6 +11,8 @@ class SiniearPageHeader extends StatelessWidget {
     required this.onSettings,
     this.contextWidget,
     this.titleAction,
+    this.formTypography = false,
+    this.settingsTop = -8,
   });
 
   final String contextLabel;
@@ -18,6 +20,10 @@ class SiniearPageHeader extends StatelessWidget {
   final VoidCallback onSettings;
   final Widget? contextWidget;
   final Widget? titleAction;
+  final bool formTypography;
+  final double settingsTop;
+  TextStyle get _titleStyle =>
+      formTypography ? SiniearTypography.formTitle : SiniearTypography.title;
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -30,16 +36,21 @@ class SiniearPageHeader extends StatelessWidget {
             padding: const EdgeInsets.only(right: 56),
             child:
                 contextWidget ??
-                Text(contextLabel, style: SiniearTypography.regular),
+                Text(
+                  contextLabel,
+                  style: formTypography
+                      ? SiniearTypography.formRegular
+                      : SiniearTypography.regular,
+                ),
           ),
           const SizedBox(height: 8),
           if (titleAction == null)
-            Text(title, style: SiniearTypography.title)
+            Text(title, style: _titleStyle)
           else
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Expanded(child: Text(title, style: SiniearTypography.title)),
+                Expanded(child: Text(title, style: _titleStyle)),
                 const SizedBox(width: 16),
                 titleAction!,
               ],
@@ -48,7 +59,7 @@ class SiniearPageHeader extends StatelessWidget {
       ),
       Positioned(
         right: 0,
-        top: -8,
+        top: settingsTop,
         child: IconButton(
           tooltip: '설정',
           onPressed: onSettings,

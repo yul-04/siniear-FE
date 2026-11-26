@@ -14,6 +14,7 @@ import 'package:siniear_fe/features/home/home_page.dart';
 import 'package:siniear_fe/main.dart';
 import 'package:siniear_fe/features/meetings/meeting_detail_page.dart';
 import 'package:siniear_fe/features/meetings/meeting_create_page.dart';
+import 'package:siniear_fe/features/meetings/my_meetings_page.dart';
 
 void main() {
   setUpAll(() async {
@@ -177,14 +178,19 @@ void main() {
   });
 
   testWidgets(
-    'All three Home entry points navigate to Explore and return without stacking Home',
+    'Home shortcuts open Explore while the meetings navigation opens M01',
     (tester) async {
       screen(tester);
       await tester.pumpWidget(const SiniearApp());
       await tester.pumpAndSettle();
-      for (final label in ['모임 찾기', '더보기', '모임 탐색']) {
+      for (final label in ['모임 찾기', '더보기', '모임']) {
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
+        if (label == '모임') {
+          expect(find.byType(MyMeetingsPage), findsOneWidget);
+          await tester.tap(find.text('모임 찾기'));
+          await tester.pumpAndSettle();
+        }
         expect(find.byType(ExplorePage), findsOneWidget);
         await tester.tap(find.text('홈'));
         await tester.pumpAndSettle();

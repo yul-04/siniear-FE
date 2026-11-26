@@ -44,3 +44,4 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /config/api.local.json
+/ios/Flutter/Kakao.local.xcconfig
