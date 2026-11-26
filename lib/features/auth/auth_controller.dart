@@ -58,6 +58,24 @@ class AuthController extends ChangeNotifier {
   String get nickname => _nickname ?? '회원';
   bool _createdProfileThisSession = false;
   bool get createdProfileThisSession => _createdProfileThisSession;
+  void updateProfileDetails({
+    required String seniorId,
+    required String nickname,
+    required String regionCode,
+  }) {
+    if (seniorId != _config.seniorId) return;
+    _nickname = nickname;
+    _config = _config.copyWith(
+      regionCode: regionCode,
+      regionLabel:
+          ActivityRegions.forCode(regionCode)?.label ??
+          (regionCode == _config.regionCode
+              ? _config.regionLabel
+              : '지역 $regionCode'),
+    );
+    _changed();
+  }
+
   Future<void>? _refreshing;
   bool busy = false;
   bool _disposed = false;

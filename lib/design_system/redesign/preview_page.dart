@@ -12,7 +12,7 @@ class RedesignPreviewPage extends StatefulWidget {
 class _RedesignPreviewPageState extends State<RedesignPreviewPage> {
   var _destination = SiniearProfileDestination.profile;
   var _color = SiniearCardColor.green;
-  var _style = SiniearPersonalCardStyle.connection;
+  var _style = SiniearPersonalCardStyle.basic;
   var _public = true;
   var _favorite = false;
   var _expanded = false;
@@ -94,16 +94,14 @@ class _RedesignPreviewPageState extends State<RedesignPreviewPage> {
               _section('개인 명함'),
               SiniearFilterRow(
                 children: [
-                  for (final (style, label) in const [
-                    (SiniearPersonalCardStyle.connection, '연결'),
-                    (SiniearPersonalCardStyle.centered, '단정'),
-                    (SiniearPersonalCardStyle.newStart, '새출발'),
-                  ])
+                  for (final style in SiniearPersonalCardStyle.values)
                     SiniearChoiceButton(
-                      label: label,
+                      label: style.label,
                       selected: _style == style,
                       formTypography: true,
-                      minWidth: 112,
+                      minWidth: style == SiniearPersonalCardStyle.gradient
+                          ? 144
+                          : 96,
                       onPressed: () => setState(() => _style = style),
                     ),
                 ],
@@ -116,7 +114,7 @@ class _RedesignPreviewPageState extends State<RedesignPreviewPage> {
               const SizedBox(height: 16),
               SiniearPersonalCardFront(
                 displayName: _name.text,
-                region: '서울 동작구 · 설비 관리',
+                job: '설비 관리',
                 ageGroup: '60대',
                 headline: '고치는 손길로\n이웃을 잇는 사람',
                 style: _style,
@@ -124,10 +122,10 @@ class _RedesignPreviewPageState extends State<RedesignPreviewPage> {
               ),
               const SizedBox(height: 16),
               SiniearPersonalCardBack(
-                share: '설비 관리\n30년간의 경험',
-                learn: '생활용품 만들기\n이웃과 배움 나누기',
-                interests: '관심사 : 목공 · 스마트폰 사진',
-                centered: _style == SiniearPersonalCardStyle.centered,
+                job: '설비 관리 30년간의 경험',
+                activityGoals: '생활용품 만들기\n이웃과 배움 나누기',
+                interests: '목공 · 스마트폰 사진',
+                style: _style,
                 cardColor: _color,
               ),
               const SizedBox(height: 16),
@@ -154,13 +152,13 @@ class _RedesignPreviewPageState extends State<RedesignPreviewPage> {
               ),
               const SizedBox(height: 16),
               const SiniearGroupCardBack(
-                role: '역할 · 도구 사용 도우미',
+                role: '도구 사용 도우미',
                 introduction: '만들고 고치는 경험을\n이웃과 나누고 싶어요',
               ),
               _section('받은 명함과 즐겨찾기'),
               SiniearPersonalCardFront(
                 displayName: '햇살산책',
-                region: '서울 동작구 · 설비 관리',
+                job: '설비 관리',
                 headline: '고치는 손길로\n이웃을 잇는 사람',
                 favorite: _favorite,
                 onFavoriteChanged: (v) => setState(() => _favorite = v),

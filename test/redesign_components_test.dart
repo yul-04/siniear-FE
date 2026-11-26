@@ -16,6 +16,19 @@ void main() {
       fonts.addFont(rootBundle.load('assets/fonts/NotoSansKR-$weight.otf'));
     }
     await fonts.load();
+    for (final (family, files) in [
+      (
+        'IBM Plex Sans KR',
+        ['IBMPlexSansKR-Light.ttf', 'IBMPlexSansKR-Regular.ttf'],
+      ),
+      ('NanumGothic', ['NanumGothic-Regular.ttf']),
+    ]) {
+      final loader = FontLoader(family);
+      for (final file in files) {
+        loader.addFont(rootBundle.load('assets/fonts/$file'));
+      }
+      await loader.load();
+    }
   });
 
   Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
@@ -90,6 +103,33 @@ void main() {
               .selected,
           SiniearCardColor.red,
         );
+        for (final style in SiniearPersonalCardStyle.values) {
+          await tester.scrollUntilVisible(
+            find.text(style.label), -200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.ensureVisible(find.text(style.label));
+          await tester.tap(find.text(style.label));
+          await tester.pumpAndSettle();
+          await see(tester, find.byType(SiniearPersonalCardFront).first);
+          expect(
+            tester
+                .widget<SiniearPersonalCardFront>(
+                  find.byType(SiniearPersonalCardFront).first,
+                )
+                .style,
+            style,
+          );
+          await see(tester, find.byType(SiniearPersonalCardBack));
+          expect(
+            tester
+                .widget<SiniearPersonalCardBack>(
+                  find.byType(SiniearPersonalCardBack),
+                )
+                .style,
+            style,
+          );
+        }
         await see(tester, find.byType(SiniearVisibilityToggle));
         await tester.tap(find.text('공개'));
         await tester.pumpAndSettle();
@@ -161,17 +201,17 @@ void main() {
         for (final style in SiniearPersonalCardStyle.values)
           SiniearPersonalCardFront(
             displayName: '햇살산책',
-            region: '서울 동작구 · 설비 관리',
+            job: '설비 관리',
             ageGroup: '60대',
             headline: '고치는 손길로\n이웃을 잇는 사람',
             style: style,
           ),
-        for (final centered in [false, true])
+        for (final style in SiniearPersonalCardStyle.values)
           SiniearPersonalCardBack(
-            share: '설비 관리\n30년간의 경험',
-            learn: '생활용품 만들기\n이웃과 배움 나누기',
-            interests: '관심사 : 목공 · 스마트폰 사진',
-            centered: centered,
+            job: '설비 관리 30년간의 경험',
+            activityGoals: '생활용품 만들기\n이웃과 배움 나누기',
+            interests: '목공 · 스마트폰 사진',
+            style: style,
           ),
         const SiniearGroupCard(
           group: '우리동네 공작소',
@@ -180,12 +220,12 @@ void main() {
           membership: '가입 1년차 · 2026.11.01 가입',
         ),
         const SiniearGroupCardBack(
-          role: '역할 · 도구 사용 도우미',
+          role: '도구 사용 도우미',
           introduction: '만들고 고치는 경험을\n이웃과 나누고 싶어요',
         ),
         SiniearPersonalCardFront(
           displayName: '햇살산책',
-          region: '서울 동작구 · 설비 관리',
+          job: '설비 관리',
           headline: '고치는 손길로\n이웃을 잇는 사람',
           onFavoriteChanged: (_) {},
         ),

@@ -12,7 +12,7 @@ class ActivityRegion {
   final String district;
   final String province;
   final String provinceLabel;
-  String get label => '$provinceLabel $district';
+  String get label => '$provinceLabel $district'.trim();
 }
 
 abstract final class ActivityRegions {

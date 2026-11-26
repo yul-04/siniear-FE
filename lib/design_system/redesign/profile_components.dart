@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../design_system.dart';
 import 'icons.dart';
 
@@ -100,6 +101,8 @@ class SiniearProfileField extends StatelessWidget {
     this.validator,
     this.multiline = false,
     this.enabled = true,
+    this.readOnly = false,
+    this.maxLength,
   });
   final String label;
   final TextEditingController? controller;
@@ -108,6 +111,8 @@ class SiniearProfileField extends StatelessWidget {
   final FormFieldValidator<String>? validator;
   final bool multiline;
   final bool enabled;
+  final bool readOnly;
+  final int? maxLength;
   @override
   Widget build(BuildContext context) => SiniearTextField(
     label: label,
@@ -116,10 +121,18 @@ class SiniearProfileField extends StatelessWidget {
     onChanged: onChanged,
     validator: validator,
     enabled: enabled,
+    readOnly: readOnly,
+    maxLength: multiline ? null : maxLength,
+    counterText: multiline || maxLength == null ? null : '',
+    inputFormatters: multiline && maxLength != null
+        ? [LengthLimitingTextInputFormatter(maxLength)]
+        : null,
     multiline: multiline,
     multilineMinLines: 2,
     multilineMinHeight: 96,
-    contentPadding: const EdgeInsets.all(15),
+    contentPadding: multiline
+        ? const EdgeInsets.fromLTRB(15, 15, 15, 33)
+        : const EdgeInsets.all(15),
   );
 }
 

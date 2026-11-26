@@ -28,6 +28,38 @@ abstract final class SiniearRadii {
 }
 
 abstract final class SiniearTypography {
+  static const cardName = TextStyle(
+    fontFamily: 'IBM Plex Sans KR',
+    fontSize: 16,
+    fontWeight: FontWeight.w400,
+    height: 20 / 16,
+    letterSpacing: 0,
+    color: SiniearColors.text,
+  );
+  static const cardBody = TextStyle(
+    fontFamily: 'IBM Plex Sans KR',
+    fontSize: 12,
+    fontWeight: FontWeight.w300,
+    height: 20 / 12,
+    letterSpacing: 0,
+    color: SiniearColors.text,
+  );
+  static const gradientCardName = TextStyle(
+    fontFamily: 'NanumGothic',
+    fontSize: 16,
+    fontWeight: FontWeight.w400,
+    height: 20 / 16,
+    letterSpacing: 0,
+    color: Color(0xFFF7FCF7),
+  );
+  static const gradientCardBody = TextStyle(
+    fontFamily: 'NanumGothic',
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    height: 20 / 12,
+    letterSpacing: 0,
+    color: Color(0xFFF7FCF7),
+  );
   static const regular = TextStyle(
     fontFamily: 'Pretendard',
     fontSize: 16,

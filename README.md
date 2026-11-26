@@ -1,7 +1,8 @@
 # 신이어 Flutter
 
 Figma 디자인의 공통 테마와 위젯을 적용한 Flutter 프로젝트입니다.
-현재 앱 시작 화면은 Figma의 `01 · 메인 홈`입니다.
+로그인 후 홈은 Figma의 `N00 · 홈`입니다. [N00 구현 및 연결 범위](docs/member-home.md)를 참고하세요.
+로그인 없이 N00을 보려면 `flutter run --dart-define=HOME_PREVIEW=true`로 실행합니다.
 공통 디자인 미리보기는 `/design-system` 경로로 유지합니다.
 신규 가입은 L03 → L04 → N00-A 순서로 연결하며, 첫 방문 홈은 `flutter run --dart-define=FIRST_VISIT_PREVIEW=true`로 확인할 수 있습니다.
 
@@ -9,7 +10,7 @@ Figma 디자인의 공통 테마와 위젯을 적용한 Flutter 프로젝트입�
 
 기본 `flutter run`은 카카오 로그인부터 시작합니다. [로그인 연결 설정](docs/kakao-login.md)을 먼저 확인하세요.
 디버그 로그인 화면의 상단 소개 문구를 길게 누르거나 `--dart-define=USE_API=false`로 로그인 없이 로컬 화면을 확인할 수 있습니다.
-홈 추천·오늘 참가 일정, 번개모임 탐색·검색·상세·작성, 동호회 일정 탐색·승인된 회원 작성,
+홈 프로필·다음 참가 일정, 번개모임 탐색·검색·상세·작성, 동호회 일정 탐색·승인된 회원 작성,
 내 참가 일정·신청·개별 취소를 서버 데이터에 연결했습니다.
 목록을 아래로 당겨 새로고침할 수 있습니다. 로딩·빈 목록·연결 오류를 구분하고,
 실패했을 때 Figma 예시 데이터를 실제 결과처럼 표시하지 않습니다.
@@ -363,3 +364,8 @@ Figma 노드: 버튼 `3:31`, `3:33`, 입력창 `22:158`,
 
 [화면별 변경 및 API 연결 범위](docs/meeting-redesign.md)를 참고하세요.
 `flutter run --dart-define=MEETINGS_PREVIEW=true --dart-define=USE_API=false`로 각 화면을 직접 확인할 수 있습니다.
+
+## 첫 프로필 직접 작성
+
+N00-A의 `직접 작성하기`에서 N02-A로 이동합니다. [저장 계약과 사진 선택 안내](docs/manual-profile.md)를 참고하세요.
+`flutter run --dart-define=PROFILE_PREVIEW=true`로 로컬 미리보기를 실행할 수 있습니다.

@@ -99,11 +99,11 @@ class SiniearActivityTitleSelector extends StatelessWidget {
 /// Exact ellipse fills from Figma 253:1714. Drawn as stateful UI shapes so
 /// a selected green ring is never baked into an unselected green swatch.
 enum SiniearCardColor {
-  red('빨강', Color(0xFFF02820), Color(0xFFD94B45)),
-  blue('파랑', Color(0xFF2062D1), Color(0xFF356DCB)),
+  red('빨강', Color(0xFF9F3038), Color(0xFF9F3038)),
+  blue('파랑', Color(0xFF24558A), Color(0xFF24558A)),
   green('초록', SiniearColors.primary, SiniearColors.primary),
-  purple('보라', Color(0xFF8D49CF), Color(0xFF8954BC)),
-  pink('핑크', Color(0xFFE64C94), Color(0xFFCE5B91));
+  purple('보라', Color(0xFF6B428F), Color(0xFF6B428F)),
+  pink('핑크', Color(0xFFA13F6D), Color(0xFFA13F6D));
 
   const SiniearCardColor(this.label, this.color, this.outline);
   final String label;

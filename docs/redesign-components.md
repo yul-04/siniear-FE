@@ -1,7 +1,7 @@
 # Figma 02 페이지 컴포넌트
 
 기준: `04kcBVydKhMUh9O0s2cP7p` 파일의 `142:510` 페이지
-(`02 · 새로운 신이어 — 프로필과 명함`), 2026-11-24 확인.
+(`02 · 새로운 신이어 — 프로필과 명함`), 명함은 2026-11-26 갱신.
 
 ## 확인 방법
 
@@ -28,9 +28,9 @@ import 'package:siniear_fe/design_system/redesign/redesign.dart';
 | `SiniearProfileField` | 단일 입력 `143:528`, 여러 줄 입력 `144:549` |
 | `SiniearCardLink` | `143:532` |
 | `SiniearAIProfileEntry`, `SiniearProfileChatBubble` | `192:1580`, `192:1632` |
-| `SiniearPersonalCardFront` | 연결 `143:539`, 단정 `245:1753`, 새출발 `227:1746` |
-| `SiniearPersonalCardBack` | 연결 `143:546`, 단정 `245:1770` |
-| `SiniearGroupCard`, `SiniearGroupCardBack` | `143:555`, `193:1617` |
+| `SiniearPersonalCardFront` | 기본형 `227:1675`, 패턴형 `245:1786`, 그라데이션형 `381:2639` |
+| `SiniearPersonalCardBack` | 기본형 `144:693`, 패턴형 `245:1802`, 그라데이션형 `154:697` |
+| `SiniearGroupCard`, `SiniearGroupCardBack` | `143:555`, `422:2705` |
 | `SiniearVisibilityToggle` | `143:563` |
 | `SiniearActivityTitleOption`, `SiniearActivityTitleSelector` | `193:1636` |
 | `SiniearCardColorSelector` | `253:1714` |
@@ -44,13 +44,20 @@ import 'package:siniear_fe/design_system/redesign/redesign.dart';
 기존 컴포넌트를 재사용한다. 공개/비공개 버튼의 모서리 8px만 기존 `SiniearButton`의 선택적
 `borderRadius` 인자로 확장했다. 기존 호출부의 기본 모서리 16px는 유지된다.
 
-새출발 앞면은 어두운 배경을 지원한다. 뒷면의 새출발 전용 배치 및 각 전체 화면 연결은
-해당 화면 구현 단계에서 적용한다. 현재 미리보기 뒷면은 연결/단정 규격을 보여준다.
+명함의 이전 연결/단정/새출발 배치는 교체했다. `SiniearPersonalCardStyle`은
+`basic` / `pattern` / `gradient`이며 앞뒷면에 같은 스타일과 색상을 전달한다.
+이름 16px·본문 12px, 행간 20px다. 기본형과 패턴형·모임 명함에는 로컬 IBM Plex Sans KR,
+그라데이션형에는 로컬 NanumGothic을 사용한다. 라이선스도 함께 포함했다.
+로고 워터마크·사선 프레임·기본 캐릭터 원본은 `assets/cards/`에 저장했다.
+기본형은 하단 8px 띠, 패턴형은 사선 테두리와 가운데 정렬, 그라데이션형은
+어두운 배경과 두 개의 타원형 그라데이션을 앞뒷면에 적용한다.
+모임 명함 뒷면은 제목·항목 라벨을 없애고 역할과 소개 내용만 표시한다.
+각 전체 화면의 서버 저장·QR 연결은 해당 화면 구현 범위다.
 
 ## 기존 파일은 무엇을 삭제하나?
 
-**이번 단계에서는 기존 파일을 삭제하지 않는다.** 현재 사용처가 있어 삭제하면 기존 화면이 깨진다.
-02 페이지 컴포넌트가 추가됐다는 이유만으로 기존 기능과 API 코드를 지울 필요는 없다.
+이전 명함 구현은 `card_components.dart`에서 제거하고 현재 디자인으로 교체했다.
+명함 이외의 기존 화면·공통 입력창·API 코드는 사용처가 있어 유지한다.
 
 | 현재 코드 | 처리 기준 |
 | --- | --- |
@@ -71,10 +78,12 @@ import 'package:siniear_fe/design_system/redesign/redesign.dart';
 
 컴포넌트는 값과 콜백을 받는다. 서버 접근, 계정 판단, API 응답 형식은 포함하지 않는다.
 댓글 수정/삭제 메뉴는 화면에서 권한을 확인한 뒤 `onAction`을 전달했을 때만 나타난다.
-사진/배지는 `ImageProvider`로 주입하고, 미등록 상태는 Figma 원본 아이콘을 사용한다.
+사진/배지는 `ImageProvider`로 주입한다. 명함의 기본 사진은 Figma 원본 캐릭터이며,
+미등록 모임 배지는 Figma 원본 아이콘을 사용한다.
 QR 스캔 안내는 시각 컴포넌트이며 실제 카메라/QR 생성 기능은 포함하지 않는다.
 
-실제 텍스트가 길거나 글자 크기가 커지면 카드/입력/내비게이션 높이가 늘어난다.
+명함은 352×200 인쇄물 비율로 내용과 원본 이미지를 함께 축소한다. 명함 안의 글자 배율은
+고정하며 긴 내용은 표시 영역에서 말줄임한다. 입력/내비게이션은 시스템 글자 크기를 따른다.
 색상 선택과 스타일 선택은 가로 스크롤을 지원한다. 색상 원은 Figma에서 읽은 타원 색상과
 36px/48px 규격으로 그려 선택 상태를 동적으로 표시한다.
 

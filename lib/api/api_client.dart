@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import '../features/meetings/meeting_repository.dart';
 import 'api_config.dart';
 
@@ -60,20 +61,38 @@ class ApiClient {
     Map<String, dynamic>? body,
     bool authenticated = true,
     bool retryAuthentication = true,
+    List<int>? fileBytes,
+    String? fileName,
+    String? fileContentType,
+    bool bytesResponse = false,
   }) async {
     if (authenticated && config.token.isEmpty) {
       throw const ApiException('API 인증 계정 설정을 확인해 주세요.', code: 'CONFIG_ERROR');
     }
-    final request = http.Request(method, uri(path, query));
+    final http.BaseRequest request;
+    if (fileBytes != null) {
+      request = http.MultipartRequest(method, uri(path, query))
+        ..files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            fileBytes,
+            filename: fileName ?? 'profile.jpg',
+            contentType: MediaType.parse(fileContentType ?? 'image/jpeg'),
+          ),
+        );
+    } else {
+      final jsonRequest = http.Request(method, uri(path, query));
+      if (body != null) {
+        jsonRequest.headers['Content-Type'] = 'application/json';
+        jsonRequest.body = jsonEncode(body);
+      }
+      request = jsonRequest;
+    }
     request.headers.addAll({
       'Accept': 'application/json',
       if (authenticated) 'Authorization': 'Bearer ${config.token}',
       ...?headers,
     });
-    if (body != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(body);
-    }
     http.Response response;
     try {
       response = await (() async => http.Response.fromStream(
@@ -106,10 +125,19 @@ class ApiClient {
         body: body,
         authenticated: true,
         retryAuthentication: false,
+        fileBytes: fileBytes,
+        fileName: fileName,
+        fileContentType: fileContentType,
+        bytesResponse: bytesResponse,
       );
     }
     if (response.statusCode == 401 && authenticated && !retryAuthentication) {
       await onAuthenticationRejected?.call();
+    }
+    if (bytesResponse &&
+        response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return response.bodyBytes;
     }
     dynamic payload;
     if (response.bodyBytes.isNotEmpty) {

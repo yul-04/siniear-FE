@@ -191,6 +191,8 @@ class RegionSelectionPage extends StatelessWidget {
     this.regions = ActivityRegions.seoul,
     this.isSaving = false,
     this.error,
+    this.confirmLabel = '이 지역으로 시작하기',
+    this.backLabel = '이름과 활동 지역 설정',
   });
   final ActivityRegion selected;
   final List<ActivityRegion> regions;
@@ -199,6 +201,8 @@ class RegionSelectionPage extends StatelessWidget {
   final VoidCallback onStart;
   final bool isSaving;
   final String? error;
+  final String confirmLabel;
+  final String backLabel;
   Future<void> _choose(BuildContext context, {required bool province}) async {
     final candidates = province
         ? {
@@ -259,10 +263,10 @@ class RegionSelectionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _OnboardingLayout(
-    backLabel: '이름과 활동 지역 설정',
+    backLabel: backLabel,
     title: '활동 지역 선택',
     onBack: isSaving ? null : onBack,
-    footerLabel: '이 지역으로 시작하기',
+    footerLabel: confirmLabel,
     onContinue: isSaving ? null : onStart,
     isLoading: isSaving,
     note: '지역은 내 프로필에서 다시 변경할 수 있어요',
