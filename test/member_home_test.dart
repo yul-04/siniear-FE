@@ -24,7 +24,7 @@ ProfileData profile() => ProfileData({
   'card_name_mode': 'nickname',
   'intro': '고치는 손길로\n이웃을 잇는 사람',
   'age_band': '60대',
-  'job': '설비 관리',
+  'job_title': '설비 관리',
 });
 MeetingSnapshot row(
   String id,

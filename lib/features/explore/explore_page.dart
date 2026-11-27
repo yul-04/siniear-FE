@@ -78,6 +78,16 @@ class _ExplorePageState extends State<ExplorePage> {
 
   void _selectTab(ExploreTab tab) {
     if (tab == _tab) return;
+    if (tab == ExploreTab.lightning && _repository is ApiMeetingRepository) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ApiExplorePage(repository: _repository! as ApiMeetingRepository),
+        ),
+      );
+      return;
+    }
     FocusManager.instance.primaryFocus?.unfocus();
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     setState(() => _tab = tab);

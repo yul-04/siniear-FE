@@ -5,6 +5,7 @@ import '../../api/api_client.dart';
 import '../../design_system/design_system.dart';
 import '../../design_system/redesign/redesign.dart';
 import '../profile/profile_repository.dart';
+import '../profile/personal_card_repository.dart';
 import '../meetings/meeting_data.dart';
 import '../meetings/meeting_draft.dart';
 import '../meetings/meeting_detail_page.dart';
@@ -39,14 +40,18 @@ class MemberHomePage extends StatefulWidget {
     required this.profiles,
     required this.meetings,
     this.refreshMeetings,
-    this.onEditProfile,
+    this.onProfile,
+    this.onCard,
+    this.cards,
     this.nickname = '회원',
     this.now,
   });
   final ProfileRepository profiles;
   final MeetingRepository meetings;
   final Future<void> Function()? refreshMeetings;
-  final Future<void> Function()? onEditProfile;
+  final Future<void> Function()? onProfile;
+  final Future<void> Function()? onCard;
+  final PersonalCardRepository? cards;
   final String nickname;
   final DateTime Function()? now;
   @override
@@ -55,6 +60,7 @@ class MemberHomePage extends StatefulWidget {
 
 class _MemberHomePageState extends State<MemberHomePage> {
   ProfileData? _profile;
+  PersonalCard? _card;
   Uint8List? _photo;
   bool _loadingProfile = true, _loadingMeetings = true;
   String? _profileError, _meetingError, _photoError;
@@ -79,16 +85,22 @@ class _MemberHomePageState extends State<MemberHomePage> {
     }
     try {
       final profile = await widget.profiles.load();
+      final card = await widget.cards?.load();
       if (!mounted) return;
       setState(() {
         _profile = profile;
+        _card = card;
         _photo = null;
         _photoError = null;
       });
       final id = profile.text('photo_id');
-      if (id.isNotEmpty) {
+      if (card != null
+          ? PersonalCardContent.saved(card).text('photo_url').isNotEmpty
+          : id.isNotEmpty) {
         try {
-          final bytes = await widget.profiles.photo(id);
+          final bytes = card == null
+              ? await widget.profiles.photo(id)
+              : await widget.cards!.photo(card);
           if (mounted) setState(() => _photo = bytes);
         } on Object {
           if (mounted) setState(() => _photoError = '프로필 사진을 불러오지 못했어요.');
@@ -135,11 +147,20 @@ class _MemberHomePageState extends State<MemberHomePage> {
   }
 
   Future<void> _profileDetails() async {
-    if (widget.onEditProfile == null) {
+    if (widget.onProfile == null) {
       _upcoming('내 프로필');
       return;
     }
-    await widget.onEditProfile!();
+    await widget.onProfile!();
+    if (mounted) await _loadProfile();
+  }
+
+  Future<void> _cardDetails() async {
+    if (widget.onCard == null) {
+      _upcoming('개인 명함');
+      return;
+    }
+    await widget.onCard!();
     if (mounted) await _loadProfile();
   }
 
@@ -204,6 +225,11 @@ class _MemberHomePageState extends State<MemberHomePage> {
   @override
   Widget build(BuildContext context) {
     final data = _profile;
+    final content = data == null
+        ? null
+        : _card == null
+        ? PersonalCardContent.fromProfile(data, const PersonalCardSettings())
+        : PersonalCardContent.saved(_card!);
     final next = nextHomeMeeting(
       widget.meetings.registrationHistory,
       (widget.now ?? koreaNow)(),
@@ -245,20 +271,27 @@ class _MemberHomePageState extends State<MemberHomePage> {
                           ? const SizedBox.shrink()
                           : SiniearPersonalCardFront(
                               key: const ValueKey('home-personal-card'),
-                              displayName: data.text('card_name_mode') == 'name'
-                                  ? data.name ?? data.nickname
-                                  : data.nickname,
-                              job: data.text('job'),
-                              headline: data.text('intro'),
-                              ageGroup: data.text('age_band').isEmpty
+                              displayName: content!.name,
+                              style:
+                                  _card?.settings.style ??
+                                  SiniearPersonalCardStyle.basic,
+                              cardColor:
+                                  _card?.settings.color ??
+                                  SiniearCardColor.green,
+                              job: content.text('job_title'),
+                              headline: content.text('intro'),
+                              showAvatar:
+                                  content.fields.containsKey('avatar_key') ||
+                                  content.fields.containsKey('photo_url'),
+                              ageGroup: content.text('age_band').isEmpty
                                   ? null
-                                  : data.text('age_band'),
+                                  : content.text('age_band'),
                               avatarImage: _photo == null
                                   ? null
                                   : MemoryImage(_photo!),
                               avatar:
                                   _photo == null &&
-                                      data.text('avatar_key') == 'leaf'
+                                      content.text('avatar_key') == 'leaf'
                                   ? FittedBox(
                                       child: SvgPicture.asset(
                                         'assets/icons/meeting_leaf.svg',
@@ -268,7 +301,7 @@ class _MemberHomePageState extends State<MemberHomePage> {
                                       ),
                                     )
                                   : null,
-                              onTap: () => _upcoming('개인 명함'),
+                              onTap: _cardDetails,
                             ),
                     ),
                     if (_photoError != null)

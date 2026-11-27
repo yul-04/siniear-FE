@@ -12,6 +12,7 @@ class SiniearChoiceButton extends StatelessWidget {
     this.formTypography = false,
     this.textStyle,
     this.minWidth = 80,
+    this.borderRadius = SiniearRadii.control,
   });
 
   final String label;
@@ -20,6 +21,7 @@ class SiniearChoiceButton extends StatelessWidget {
   final bool formTypography;
   final TextStyle? textStyle;
   final double minWidth;
+  final BorderRadius borderRadius;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -41,7 +43,7 @@ class SiniearChoiceButton extends StatelessWidget {
                 : SiniearTypography.medium),
         minimumSize: Size(minWidth, 56),
         padding: const EdgeInsets.all(8),
-        shape: const RoundedRectangleBorder(borderRadius: SiniearRadii.control),
+        shape: RoundedRectangleBorder(borderRadius: borderRadius),
       ),
       child: Text(label, textAlign: TextAlign.center),
     ),

@@ -33,10 +33,20 @@ class MeetingNavigation extends StatelessWidget {
             );
           }
         case SiniearProfileDestination.cards:
-        case SiniearProfileDestination.profile:
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('${destination.label} 화면을 준비하고 있어요.')),
           );
+        case SiniearProfileDestination.profile:
+          final routes = context
+              .findAncestorWidgetOfExactType<MaterialApp>()
+              ?.routes;
+          if (routes?.containsKey('/profile') ?? false) {
+            Navigator.pushNamed(context, '/profile');
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('내 프로필 화면을 준비하고 있어요.')),
+            );
+          }
       }
     },
   );

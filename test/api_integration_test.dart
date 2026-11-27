@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:siniear_fe/api/api_client.dart';
 import 'package:siniear_fe/api/api_config.dart';
+import 'package:siniear_fe/api/api_search_page.dart';
 import 'package:siniear_fe/api/api_meeting_repository.dart';
 import 'package:siniear_fe/design_system/design_system.dart';
 import 'package:siniear_fe/features/explore/explore_page.dart';
@@ -74,6 +75,20 @@ class Backend {
         request.headers['Authorization'] ==
         'Bearer dev:${ApiConfig.accounts['owner']!.$1}';
     if (request.method == 'GET') {
+      if (path.startsWith('/api/search/')) {
+        final rows = path.endsWith('/groups')
+            ? groups
+            : meetings.where((m) => m['group_id'] == null).toList();
+        return jsonResponse({
+          'items': rows,
+          'next_cursor': null,
+          'total_count': rows.length,
+          'regions': [
+            {'region_code': '11110', 'name': '서울특별시 종로구'},
+          ],
+        });
+      }
+
       if (path == '/api/groups') {
         return jsonResponse({'items': groups, 'next_cursor': null});
       }
@@ -464,26 +479,21 @@ void main() {
       expect(find.byType(ExplorePage), findsNothing);
       await tester.tap(find.text('모임 찾기'));
       await tester.pumpAndSettle();
-      expect(find.byType(ExplorePage), findsOneWidget);
-      expect(find.text('가까운 모임 1개'), findsOneWidget);
+      expect(find.byType(ApiSearchPage), findsOneWidget);
+      expect(find.text('검색 결과 1개'), findsOneWidget);
       expect(
         tester.getTopLeft(find.byType(SiniearFilterRow)).dy,
         lessThan(tester.getTopLeft(find.byType(TextField)).dy),
       );
       await tester.tap(find.widgetWithText(OutlinedButton, '산책'));
       await tester.pumpAndSettle();
-      expect(find.text('관심사 필터 화면을 준비하고 있어요.'), findsOneWidget);
-      expect(find.text('가까운 모임 1개'), findsOneWidget);
+      expect(backend.requests.last.url.path, '/api/search/meetings');
+      expect(backend.requests.last.url.queryParameters['category'], 'walk');
       await tester.tap(find.widgetWithText(OutlinedButton, '동호회'));
       await tester.pumpAndSettle();
-      expect(
-        tester.getTopLeft(find.byType(SiniearFilterRow)).dy,
-        lessThan(tester.getTopLeft(find.text('다른 동호회 이름이나 관심사 검색')).dy),
-      );
-      await tester.tap(find.text('다른 동호회 이름이나 관심사 검색'));
-      await tester.pumpAndSettle();
       expect(find.text('동호회 검색'), findsOneWidget);
-      await tester.binding.handlePopRoute();
+      expect(backend.requests.last.url.path, '/api/search/groups');
+      await tester.tap(find.text('가입 동호회 모임 보기'));
       await tester.pumpAndSettle();
       final title = find.text('[테스트] 참가 신청 가능한 산책');
       await tester.ensureVisible(title);
@@ -575,6 +585,8 @@ void main() {
     await capture(tester, key, 'api_explore_preview');
     await tester.tap(find.widgetWithText(OutlinedButton, '동호회'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('가입 동호회 모임 보기'));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('＋ 동호회 모임 만들기'),
       250,
@@ -624,7 +636,7 @@ void main() {
       expect(repo.createdMeetings.single.meeting.id, 'created-server-id');
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('가까운 모임 2개'), findsOneWidget);
+      expect(find.text('검색 결과 2개'), findsOneWidget);
       expect(find.text('새 서버 연동 모임'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

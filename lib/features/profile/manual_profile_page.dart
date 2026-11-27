@@ -8,6 +8,7 @@ import '../auth/activity_region.dart';
 import '../auth/onboarding_pages.dart';
 import 'profile_repository.dart';
 import 'profile_photo_picker.dart';
+import 'profile_appearance_page.dart';
 
 class ManualProfilePage extends StatefulWidget {
   const ManualProfilePage({
@@ -15,10 +16,14 @@ class ManualProfilePage extends StatefulWidget {
     required this.repository,
     this.pickPhoto,
     this.regionLabel,
+    this.editing = false,
+    this.openAppearanceOnStart = false,
   });
   final ProfileRepository repository;
   final Future<ProfilePhoto?> Function()? pickPhoto;
   final String? regionLabel;
+  final bool editing;
+  final bool openAppearanceOnStart;
   @override
   State<ManualProfilePage> createState() => _ManualProfilePageState();
 }
@@ -46,6 +51,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
       _conflict = false,
       _applying = false;
   String? _error;
+  bool _openedAppearance = false;
   bool get _busy => _saving || _picking;
   bool get _dirty =>
       _data != null &&
@@ -72,7 +78,11 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
     _applying = true;
     _data = data;
     _name.text = data.displayName;
-    _nickname.text = data.nickname == data.displayName ? '' : data.nickname;
+    _nickname.text = widget.editing
+        ? data.nickname
+        : data.nickname == data.displayName
+        ? ''
+        : data.nickname;
     _intro.text = data.text('intro');
     _experience.text = data.text('experience');
     _job.text = data.text('job_title');
@@ -112,7 +122,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
             data.values['photo_id'] as String,
           );
         } on ApiException catch (e) {
-          if (mounted) setState(() => _error = e.message);
+          error = e.message;
         } on Object {
           error = '프로필 사진을 불러오지 못했어요. 다시 선택할 수 있어요.';
         }
@@ -125,6 +135,12 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
         _error = error;
         _conflict = false;
       });
+      if (widget.openAppearanceOnStart && !_openedAppearance) {
+        _openedAppearance = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _pickAvatar();
+        });
+      }
       if (widget.pickPhoto == null &&
           !kIsWeb &&
           defaultTargetPlatform == TargetPlatform.android) {
@@ -320,61 +336,32 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
 
   Future<void> _pickAvatar() async {
     if (_busy) return;
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('캐릭터·사진 선택', style: SiniearTypography.formMedium),
-            ),
-            for (final item in [
-              ('default', '기본 캐릭터'),
-              ('leaf', '새싹 캐릭터'),
-              ('photo', '사진 선택'),
-            ])
-              ListTile(
-                title: Text(item.$2, style: SiniearTypography.formRegular),
-                onTap: () => Navigator.pop(context, item.$1),
-              ),
-          ],
+    setState(() => _picking = true);
+    final selected = await Navigator.push<ProfileAppearance>(
+      context,
+      MaterialPageRoute<ProfileAppearance>(
+        settings: const RouteSettings(name: '/profile/appearance'),
+        builder: (_) => ProfileAppearancePage(
+          initial: ProfileAppearance(
+            avatar: _avatar,
+            photoId: _photoId,
+            bytes: _photoBytes,
+            photo: _pendingPhoto,
+          ),
+          pickPhoto: widget.pickPhoto,
         ),
       ),
     );
-    if (choice == null || !mounted) return;
-    if (choice != 'photo') {
-      setState(() {
-        _avatar = choice;
-        _photoId = null;
-        _photoBytes = null;
-        _pendingPhoto = null;
-      });
-      return;
-    }
-    setState(() => _picking = true);
-    try {
-      final photo = await (widget.pickPhoto ?? pickProfilePhoto)();
-      if (photo != null && mounted) {
-        setState(() {
-          _pendingPhoto = photo;
-          _photoId = null;
-          _photoBytes = photo.bytes;
-          _error = null;
-        });
+    if (!mounted) return;
+    setState(() {
+      _picking = false;
+      if (selected != null) {
+        _avatar = selected.avatar;
+        _photoId = selected.photoId;
+        _photoBytes = selected.bytes;
+        _pendingPhoto = selected.photo;
       }
-    } on Object catch (e) {
-      if (mounted) {
-        setState(
-          () => _error = e is ApiException
-              ? e.message
-              : '사진을 선택하지 못했어요. 사진 접근 권한을 확인해 주세요.',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _picking = false);
-    }
+    });
   }
 
   Future<void> _pickAge() async {
@@ -519,12 +506,14 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                               minimumSize: const Size(0, 24),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
-                            child: const Text('‹  홈으로 돌아가기'),
+                            child: Text(
+                              widget.editing ? '‹  내 프로필로 돌아가기' : '‹  홈으로 돌아가기',
+                            ),
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          '프로필 작성',
+                        Text(
+                          widget.editing ? '프로필 수정' : '프로필 작성',
                           style: SiniearTypography.formTitle,
                         ),
                         const SizedBox(height: 16),
@@ -565,7 +554,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                         ),
                         const SizedBox(height: 16),
                         SiniearProfileField(
-                          label: '닉네임 (선택)',
+                          label: widget.editing ? '닉네임' : '닉네임 (선택)',
                           hintText: '닉네임을 입력해 주세요',
                           controller: _nickname,
                           maxLength: 100,
@@ -599,7 +588,9 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                         ],
                         const SizedBox(height: 16),
                         SiniearProfileField(
-                          label: '나를 소개하는 한마디 (선택)',
+                          label: widget.editing
+                              ? '나를 소개하는 한마디'
+                              : '나를 소개하는 한마디 (선택)',
                           hintText: '나를 소개하는 한마디를 적어 주세요',
                           controller: _intro,
                           multiline: true,
@@ -608,7 +599,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                         ),
                         const SizedBox(height: 16),
                         SiniearProfileField(
-                          label: '기존 약력 (선택)',
+                          label: widget.editing ? '기존 약력' : '기존 약력 (선택)',
                           hintText: '해오신 일을 편하게 적어 주세요',
                           controller: _experience,
                           multiline: true,
@@ -617,7 +608,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                         ),
                         const SizedBox(height: 16),
                         SiniearProfileField(
-                          label: '직무 (선택)',
+                          label: widget.editing ? '직무' : '직무 (선택)',
                           hintText: '경험한 직무를 적어 주세요',
                           controller: _job,
                           maxLength: 100,
@@ -625,7 +616,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                         ),
                         const SizedBox(height: 16),
                         SiniearProfileField(
-                          label: '관심사 (선택)',
+                          label: widget.editing ? '관심사' : '관심사 (선택)',
                           hintText: '좋아하는 활동을 적어 주세요',
                           controller: _interests,
                           validator: _listError,
@@ -633,7 +624,9 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                         ),
                         const SizedBox(height: 16),
                         SiniearProfileField(
-                          label: '앞으로 하고 싶은 일 (선택)',
+                          label: widget.editing
+                              ? '은퇴 후 하고 싶은 일'
+                              : '앞으로 하고 싶은 일 (선택)',
                           hintText: '앞으로 해보고 싶은 일을 적어 주세요',
                           controller: _goals,
                           multiline: true,

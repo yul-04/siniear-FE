@@ -4,9 +4,26 @@ Figma 디자인의 공통 테마와 위젯을 적용한 Flutter 프로젝트입�
 로그인 후 홈은 Figma의 `N00 · 홈`입니다. [N00 구현 및 연결 범위](docs/member-home.md)를 참고하세요.
 로그인 없이 N00을 보려면 `flutter run --dart-define=HOME_PREVIEW=true`로 실행합니다.
 공통 디자인 미리보기는 `/design-system` 경로로 유지합니다.
+내 프로필 N01과 수정 N02는 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N01`로 확인할 수 있습니다.
+[프로필 화면과 API 연결 범위](docs/profile-pages.md)를 참고하세요.
+AI 대화는 `PROFILE_SCREEN_PREVIEW=N09-A`(시작), `N09`(정리 결과)로 확인합니다.
+[대화 재개·인터뷰 API·저장 동작](docs/ai-profile.md)을 참고하세요.
+개인 명함 N03-A~C는 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N03-A`로 확인하며,
+[명함 저장과 디자인 코드 대응](docs/personal-card.md)을 참고하세요.
+명함 공개 정보 N05는 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N05`로 확인할 수 있습니다.
+[공개 항목과 저장 동작](docs/card-visibility.md)을 참고하세요.
+모임 소속 명함은 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N04`로 확인하며,
+`N08`을 지정하면 등록 배지 예시로 열립니다. [모임 소속 명함 연결 범위](docs/group-card.md)를 참고하세요.
+모임 명함 꾸미기는 `PROFILE_SCREEN_PREVIEW=N10`(기본 배지) 또는 `N12`(등록 배지),
+사진·캐릭터 선택은 `N11`로 확인할 수 있습니다. N11 선택은 돌아온 프로필 수정 화면에서 저장합니다.
+새 칭호 알림 팝업은 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=O01`로 확인합니다.
+[새 칭호 알림의 연결 범위](docs/new-title-notice.md)를 참고하세요.
 신규 가입은 L03 → L04 → N00-A 순서로 연결하며, 첫 방문 홈은 `flutter run --dart-define=FIRST_VISIT_PREVIEW=true`로 확인할 수 있습니다.
 
 ## 실제 백엔드 연동
+
+2026-11-27 가이드의 주변 검색 API와 칭호 등급을 반영했습니다.
+[검색·칭호 연동 범위와 제외 항목](docs/api-search-integration.md)을 참고하세요.
 
 기본 `flutter run`은 카카오 로그인부터 시작합니다. [로그인 연결 설정](docs/kakao-login.md)을 먼저 확인하세요.
 디버그 로그인 화면의 상단 소개 문구를 길게 누르거나 `--dart-define=USE_API=false`로 로그인 없이 로컬 화면을 확인할 수 있습니다.

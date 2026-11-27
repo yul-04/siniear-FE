@@ -155,7 +155,9 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('캐릭터·사진 선택'));
       await t.pumpAndSettle();
-      await t.tap(find.text('새싹 캐릭터'));
+      await t.tap(find.text('기본 캐릭터'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('이 모습 사용하기'));
       await t.pumpAndSettle();
       await t.tap(find.text('프로필 저장'));
       await t.pumpAndSettle();
@@ -164,7 +166,7 @@ void main() {
       expect(fields['nickname'], '햇살친구');
       expect(fields['intro'], '함께 만들어요');
       expect(fields['age_band'], '60대');
-      expect(fields['avatar_key'], 'leaf');
+      expect(fields['avatar_key'], 'default');
       expect(fields.containsKey('name'), isFalse);
       expect(find.text('미리보기에 저장했어요. 서버에는 전송하지 않았어요.'), findsOneWidget);
       expect(t.takeException(), isNull);
@@ -275,6 +277,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('사진 선택'));
     await t.pumpAndSettle();
+    await t.tap(find.text('이 모습 사용하기'));
+    await t.pumpAndSettle();
     expect(
       t.widget<SiniearProfileAvatar>(find.byType(SiniearProfileAvatar)).image,
       isA<MemoryImage>(),
@@ -284,6 +288,64 @@ void main() {
     expect(repo.drafts.single.photo, same(selected));
     expect(t.takeException(), isNull);
   });
+  testWidgets(
+    'N11 cancellation keeps the existing photo and the rest of the profile draft',
+    (t) async {
+      screen(t);
+      final repo = TestProfileRepository(
+        initial: ProfileData({
+          ...ProfileData.sample.values,
+          'photo_id': 'existing-photo',
+          'avatar_key': 'default',
+        }),
+      );
+      await t.pumpWidget(app(repo));
+      await t.pumpAndSettle();
+      await t.enterText(field('닉네임 (선택)'), '유지할 닉네임');
+      await t.tap(find.text('캐릭터·사진 선택'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('기본 캐릭터'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('‹  프로필 수정으로 돌아가기'));
+      await t.pumpAndSettle();
+      expect(find.text('선택한 모습은 적용되지 않아요.'), findsOneWidget);
+      await t.tap(find.text('나가기'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('프로필 저장'));
+      await t.pumpAndSettle();
+      expect(repo.drafts.single.fields['photo_id'], 'existing-photo');
+      expect(repo.drafts.single.fields['nickname'], '유지할 닉네임');
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'N11 selecting the default clears the saved photo only when the profile is saved',
+    (t) async {
+      screen(t);
+      final repo = TestProfileRepository(
+        initial: ProfileData({
+          ...ProfileData.sample.values,
+          'photo_id': 'existing-photo',
+          'avatar_key': 'leaf',
+        }),
+      );
+      await t.pumpWidget(app(repo));
+      await t.pumpAndSettle();
+      await t.tap(find.text('캐릭터·사진 선택'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('기본 캐릭터'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('이 모습 사용하기'));
+      await t.pumpAndSettle();
+      expect(repo.drafts, isEmpty);
+      expect((await repo.load()).values['photo_id'], 'existing-photo');
+      await t.tap(find.text('프로필 저장'));
+      await t.pumpAndSettle();
+      expect(repo.drafts.single.fields['photo_id'], isNull);
+      expect(repo.drafts.single.fields['avatar_key'], 'default');
+      expect(t.takeException(), isNull);
+    },
+  );
   testWidgets(
     'Leaving dirty editor requires confirmation and cancel preserves inputs',
     (t) async {

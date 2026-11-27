@@ -7,6 +7,8 @@ import 'club_meetings_data.dart';
 import 'explore_data.dart';
 import 'explore_page.dart';
 import '../../api/api_pages.dart';
+import '../../api/api_search.dart';
+import '../../api/api_search_page.dart';
 import '../meetings/meeting_navigation.dart';
 
 class ClubDirectoryPage extends StatefulWidget {
@@ -49,30 +51,26 @@ class _ClubDirectoryPageState extends State<ClubDirectoryPage> {
   Widget build(BuildContext context) {
     final repo = _repository!;
     final remote = repo is ApiMeetingRepository ? repo : null;
-    final clubs = remote != null
-        ? [
-            for (final g in remote.groups)
-              ClubMembership(
-                id: g['id'] as String,
-                name: g['name'] as String,
-                filterLabel: g['name'] as String,
-                interest: (g['interests'] as List).join(' · '),
-                region: remote.regionLabel(g['region_code'] as String),
-                description: g['description'] as String,
-              ),
-          ]
-        : widget.publicClubs ??
-              [
-                ...widget.data.memberships,
-                const ClubMembership(
-                  id: 'new-walking',
-                  name: '새봄 걷기 동호회',
-                  filterLabel: '새봄 걷기',
-                  description:
-                      '매주 동네 공원을 천천히 걸어요\n반복해서 만나며 이웃과 친해져요\n처음 오시는 분도 환영합니다',
-                  memberSummary: '회원 32명 · 매주 목요일',
-                ),
-              ];
+    if (remote != null) {
+      return ApiSearchPage(
+        repository: remote,
+        initialKind: SearchKind.groups,
+        initialQuery: widget.initialQuery,
+      );
+    }
+    final clubs =
+        widget.publicClubs ??
+        [
+          ...widget.data.memberships,
+          const ClubMembership(
+            id: 'new-walking',
+            name: '새봄 걷기 동호회',
+            filterLabel: '새봄 걷기',
+            description:
+                '매주 동네 공원을 천천히 걸어요\n반복해서 만나며 이웃과 친해져요\n처음 오시는 분도 환영합니다',
+            memberSummary: '회원 32명 · 매주 목요일',
+          ),
+        ];
     final matches = clubs
         .where(
           (c) =>

@@ -11,6 +11,7 @@ import '../features/meetings/meeting_draft.dart';
 import '../features/meetings/meeting_repository.dart';
 import '../features/meetings/my_meetings_page.dart';
 import 'api_meeting_repository.dart';
+import 'api_search_page.dart';
 
 class ApiDataPage extends StatefulWidget {
   const ApiDataPage({
@@ -107,41 +108,43 @@ class ApiExplorePage extends StatelessWidget {
   final ApiMeetingRepository repository;
   final ExploreTab tab;
   @override
-  Widget build(BuildContext context) => ApiDataPage(
-    repository: repository,
-    builder: (context, refresh) {
-      final independent = repository.meetings.where(
-        (meeting) => meeting.clubId == null,
-      );
-      final districts = {
-        repository.api.config.regionLabel,
-        ...independent.map((meeting) => meeting.district!),
-      };
-      return ExplorePage(
-        initialTab: tab,
-        onRefresh: refresh,
-        clubData: repository.ownedClubs,
-        data: ExploreData(
-          initialDistrict: repository.api.config.regionLabel,
-          districts: districts.toList(),
-          meetings: [
-            for (final meeting in independent)
-              ExploreMeeting(
-                id: meeting.id,
-                interest: MeetingInterest.all,
-                title: meeting.title,
-                when: meeting.when,
-                location: meeting.location,
-                participants: meeting.participants,
-                capacity: meeting.capacity,
-                district: meeting.district!,
-                categoryLabel: meeting.category,
+  Widget build(BuildContext context) => tab == ExploreTab.lightning
+      ? ApiSearchPage(repository: repository)
+      : ApiDataPage(
+          repository: repository,
+          builder: (context, refresh) {
+            final independent = repository.meetings.where(
+              (meeting) => meeting.clubId == null,
+            );
+            final districts = {
+              repository.api.config.regionLabel,
+              ...independent.map((meeting) => meeting.district!),
+            };
+            return ExplorePage(
+              initialTab: tab,
+              onRefresh: refresh,
+              clubData: repository.ownedClubs,
+              data: ExploreData(
+                initialDistrict: repository.api.config.regionLabel,
+                districts: districts.toList(),
+                meetings: [
+                  for (final meeting in independent)
+                    ExploreMeeting(
+                      id: meeting.id,
+                      interest: MeetingInterest.all,
+                      title: meeting.title,
+                      when: meeting.when,
+                      location: meeting.location,
+                      participants: meeting.participants,
+                      capacity: meeting.capacity,
+                      district: meeting.district!,
+                      categoryLabel: meeting.category,
+                    ),
+                ],
               ),
-          ],
-        ),
-      );
-    },
-  );
+            );
+          },
+        );
 }
 
 class ApiHomePage extends StatelessWidget {

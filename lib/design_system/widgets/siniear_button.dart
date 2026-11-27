@@ -13,6 +13,8 @@ class SiniearButton extends StatelessWidget {
     this.isLoading = false,
     this.formTypography = false,
     this.borderRadius,
+    this.borderColor,
+    this.trailing,
   });
 
   final String label;
@@ -21,6 +23,8 @@ class SiniearButton extends StatelessWidget {
   final bool isLoading;
   final bool formTypography;
   final BorderRadius? borderRadius;
+  final Color? borderColor;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -33,8 +37,20 @@ class SiniearButton extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
           )
-        : Text(label, textAlign: TextAlign.center);
+        : trailing == null
+        ? Text(label, textAlign: TextAlign.center)
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
+              const SizedBox(width: 8),
+              trailing!,
+            ],
+          );
     final style = ButtonStyle(
+      side: borderColor == null
+          ? null
+          : WidgetStatePropertyAll(BorderSide(color: borderColor!)),
       textStyle: formTypography
           ? const WidgetStatePropertyAll(SiniearTypography.formMedium)
           : null,

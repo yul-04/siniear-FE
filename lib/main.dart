@@ -10,6 +10,15 @@ import 'features/auth/onboarding_preview.dart';
 import 'features/auth/activity_region.dart';
 import 'features/profile/manual_profile_page.dart';
 import 'features/profile/profile_repository.dart';
+import 'features/profile/profile_page.dart';
+import 'features/profile/personal_card_page.dart';
+import 'features/profile/personal_card_repository.dart';
+import 'features/profile/group_card_page.dart';
+import 'features/profile/group_card_repository.dart';
+import 'features/profile/new_title_dialog.dart';
+import 'features/profile/interview_repository.dart';
+import 'features/profile/interview_page.dart';
+import 'design_system/redesign/redesign.dart';
 import 'api/api_config.dart';
 import 'api/api_client.dart';
 import 'api/api_meeting_repository.dart';
@@ -37,6 +46,51 @@ import 'features/meetings/my_meetings_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  const profileScreen = String.fromEnvironment('PROFILE_SCREEN_PREVIEW');
+  if (profileScreen == 'N01' ||
+      profileScreen.startsWith('N03') ||
+      profileScreen == 'N05' ||
+      profileScreen == 'N04' ||
+      profileScreen == 'N08' ||
+      profileScreen == 'N10' ||
+      profileScreen == 'N11' ||
+      profileScreen == 'N12' ||
+      profileScreen == 'O01' ||
+      profileScreen == '001' ||
+      profileScreen == 'N09' ||
+      profileScreen == 'N09-A') {
+    runApp(
+      SiniearApp(
+        showMemberHome: true,
+        groupCardRepository:
+            [
+              'N04',
+              'N08',
+              'N10',
+              'N11',
+              'N12',
+              'O01',
+              '001',
+            ].contains(profileScreen)
+            ? LocalGroupCardRepository.preview()
+            : null,
+        profileRepository: LocalProfileRepository(
+          initial: ProfileData({
+            ...ProfileData.sample.values,
+            'nickname': '햇살산책',
+            'card_name_mode': 'nickname',
+            'age_band': '60대',
+            'job_title': '설비 관리',
+            'intro': '30년간 설비를 돌보며 쌓은 경험을\n이웃과 나누고, 목공을 배우고 싶어요',
+            'experience': '설비 관리 30년\n기계 점검과 수리',
+            'interests': ['목공', '스마트폰 사진'],
+            'activity_goals': ['작은 생활용품 만들기', '경험 나누기'],
+          }),
+        ),
+      ),
+    );
+    return;
+  }
   if (const bool.fromEnvironment('HOME_PREVIEW')) {
     final tomorrow = koreaNow().add(const Duration(days: 1));
     final previewStart = DateTime(
@@ -54,7 +108,7 @@ void main() {
             'nickname': '햇살산책',
             'card_name_mode': 'nickname',
             'intro': '고치는 손길로\n이웃을 잇는 사람',
-            'job': '설비 관리',
+            'job_title': '설비 관리',
             'age_band': '60대',
           }),
         ),
@@ -185,6 +239,9 @@ class SiniearApp extends StatefulWidget {
     this.onProfileSaved,
     this.showMemberHome = false,
     this.profileRepository,
+    this.cardRepository,
+    this.groupCardRepository,
+    this.interviewController,
   });
   final ApiConfig? apiConfig;
   final ApiClient? apiClient;
@@ -194,6 +251,9 @@ class SiniearApp extends StatefulWidget {
   final ValueChanged<ProfileData>? onProfileSaved;
   final bool showMemberHome;
   final ProfileRepository? profileRepository;
+  final PersonalCardRepository? cardRepository;
+  final GroupCardRepository? groupCardRepository;
+  final InterviewController? interviewController;
   final ClubMeetingsData clubData;
   final MeetingRepository? meetingRepository;
 
@@ -208,6 +268,49 @@ class _SiniearAppState extends State<SiniearApp> {
   late final _profiles =
       widget.profileRepository ??
       (_api == null ? _localProfile : ApiProfileRepository(_api!.api));
+  late final _cards =
+      widget.cardRepository ??
+      (_api == null
+          ? LocalPersonalCardRepository(_profiles)
+          : ApiPersonalCardRepository(_api!.api));
+  late final _groupCards =
+      widget.groupCardRepository ??
+      (_api == null
+          ? LocalGroupCardRepository()
+          : ApiGroupCardRepository(_api!.api));
+  late final _interview =
+      widget.interviewController ??
+      InterviewController(
+        _api == null
+            ? LocalInterviewRepository(
+                _profiles,
+                _cards,
+                completedPreview:
+                    const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') ==
+                    'N09',
+              )
+            : ApiInterviewRepository(_api!.api),
+        _api == null ? MemoryInterviewStore() : SecureInterviewStore(_api!.api),
+      );
+  Future<void> _openInterview(
+    BuildContext context, {
+    bool firstVisit = false,
+  }) async {
+    final saved = await Navigator.push<ProfileData>(
+      context,
+      MaterialPageRoute<ProfileData>(
+        settings: const RouteSettings(name: '/profile/interview'),
+        builder: (_) => InterviewPage(
+          controller: _interview,
+          profiles: _profiles,
+          cards: _cards,
+          firstVisit: firstVisit,
+        ),
+      ),
+    );
+    if (saved != null && mounted) _applyProfile(saved);
+  }
+
   late final _localProfile = LocalProfileRepository(
     initial: ProfileData({
       ...ProfileData.sample.values,
@@ -234,6 +337,10 @@ class _SiniearAppState extends State<SiniearApp> {
       ),
     );
     if (saved == null || !mounted) return;
+    _applyProfile(saved);
+  }
+
+  void _applyProfile(ProfileData saved) {
     widget.onProfileSaved?.call(saved);
     setState(() {
       _profileCompleted = true;
@@ -246,8 +353,37 @@ class _SiniearAppState extends State<SiniearApp> {
     });
   }
 
+  Future<void> _openProfile(BuildContext context) => Navigator.push<void>(
+    context,
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: '/profile'),
+      builder: (_) => ProfilePage(
+        repository: _profiles,
+        cards: _cards,
+        groups: _groupCards,
+        interview: _interview,
+        onSaved: _applyProfile,
+        regionLabel: _api?.api.config.regionLabel ?? widget.initialRegion,
+      ),
+    ),
+  );
+
+  Future<void> _openCard(BuildContext context) => Navigator.push<void>(
+    context,
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: '/personal-card'),
+      builder: (_) => PersonalCardPage(
+        profiles: _profiles,
+        cards: _cards,
+        onProfileSaved: _applyProfile,
+        regionLabel: _api?.api.config.regionLabel ?? widget.initialRegion,
+      ),
+    ),
+  );
+
   @override
   void dispose() {
+    if (widget.interviewController == null) _interview.dispose();
     _calls.dispose();
     if (widget.meetingRepository == null && _meetings is ApiMeetingRepository) {
       _meetings.dispose();
@@ -275,6 +411,28 @@ class _SiniearAppState extends State<SiniearApp> {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     supportedLocales: const [Locale('ko', 'KR')],
     theme: SiniearTheme.light,
+    initialRoute:
+        const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N09-A'
+        ? '/interview-start'
+        : const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N09'
+        ? '/profile/interview'
+        : const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N04' ||
+              const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N08' ||
+              const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N10' ||
+              const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N12' ||
+              const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'O01' ||
+              const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == '001'
+        ? '/group-card'
+        : const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N11'
+        ? '/profile/appearance-preview'
+        : const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N01'
+        ? '/profile'
+        : const String.fromEnvironment(
+                'PROFILE_SCREEN_PREVIEW',
+              ).startsWith('N03') ||
+              const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N05'
+        ? '/personal-card'
+        : '/',
     builder: (context, child) {
       Widget scoped() => MeetingRepositoryScope(
         repository: _meetings,
@@ -303,17 +461,21 @@ class _SiniearAppState extends State<SiniearApp> {
                   _api?.api.config.regionLabel ??
                   widget.initialRegion ??
                   '서울 동작구',
+              onAiProfile: () => _openInterview(context, firstVisit: true),
               onManualProfile: () => _openManualProfile(context),
+              onProfile: () => _openProfile(context),
             ),
           )
         : widget.showMemberHome || _profileCompleted
         ? Builder(
             builder: (context) => MemberHomePage(
               profiles: _profiles,
+              cards: _cards,
               meetings: _meetings,
               nickname: _profileNickname ?? widget.nickname ?? '회원',
               refreshMeetings: _api?.refresh,
-              onEditProfile: () => _openManualProfile(context),
+              onProfile: () => _openProfile(context),
+              onCard: () => _openCard(context),
             ),
           )
         : _api == null
@@ -325,6 +487,78 @@ class _SiniearAppState extends State<SiniearApp> {
           )
         : ApiHomePage(repository: _api!),
     routes: {
+      '/interview-start': (_) => InterviewPage(
+        controller: _interview,
+        profiles: _profiles,
+        cards: _cards,
+        firstVisit: true,
+      ),
+      '/profile/interview': (_) => InterviewPage(
+        controller: _interview,
+        profiles: _profiles,
+        cards: _cards,
+        firstVisit:
+            const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N09-A',
+      ),
+      '/profile': (_) => ProfilePage(
+        repository: _profiles,
+        cards: _cards,
+        groups: _groupCards,
+        interview: _interview,
+        onSaved: _applyProfile,
+        regionLabel: _api?.api.config.regionLabel ?? widget.initialRegion,
+        groupCardHelp:
+            const String.fromEnvironment('PROFILE_SCREEN_PREVIEW').isNotEmpty
+            ? '우리동네 공작소 (회원)'
+            : '소속 모임의 명함을 확인해요',
+      ),
+      '/personal-card': (_) => PersonalCardPage(
+        profiles: _profiles,
+        cards: _cards,
+        onProfileSaved: _applyProfile,
+        regionLabel: _api?.api.config.regionLabel ?? widget.initialRegion,
+        openVisibilityOnStart:
+            const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N05',
+        initialStyle: switch (const String.fromEnvironment(
+          'PROFILE_SCREEN_PREVIEW',
+        )) {
+          'N03-B' => SiniearPersonalCardStyle.pattern,
+          'N03-C' => SiniearPersonalCardStyle.gradient,
+          _ => null,
+        },
+      ),
+      '/group-card': (context) => GroupCardPage(
+        repository: _groupCards,
+        newTitleNotice:
+            [
+              'O01',
+              '001',
+            ].contains(const String.fromEnvironment('PROFILE_SCREEN_PREVIEW'))
+            ? const NewTitleNotice(
+                membershipId: 'membership-walking',
+                titleId: 'regular-walking',
+              )
+            : null,
+        openEditorOnStart: [
+          'N10',
+          'N12',
+        ].contains(const String.fromEnvironment('PROFILE_SCREEN_PREVIEW')),
+        initialGroupId:
+            [
+              'N08',
+              'N12',
+              'O01',
+              '001',
+            ].contains(const String.fromEnvironment('PROFILE_SCREEN_PREVIEW'))
+            ? 'walking'
+            : null,
+        onPersonalCard: () => _openCard(context),
+      ),
+      '/profile/appearance-preview': (_) => ManualProfilePage(
+        repository: _profiles,
+        editing: true,
+        openAppearanceOnStart: true,
+      ),
       '/profile/create': (_) => ManualProfilePage(
         repository: _profiles,
         regionLabel: _api?.api.config.regionLabel ?? widget.initialRegion,

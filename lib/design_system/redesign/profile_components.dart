@@ -75,15 +75,22 @@ class SiniearProfileInfo extends StatelessWidget {
     super.key,
     required this.label,
     required this.value,
+    this.emphasized = false,
   });
   final String label;
   final String value;
+  final bool emphasized;
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: SiniearTypography.formRegular),
+      Text(
+        label,
+        style: emphasized
+            ? SiniearTypography.formMedium
+            : SiniearTypography.formRegular,
+      ),
       const SizedBox(height: 8),
       Text(value, style: SiniearTypography.formRegular),
     ],
@@ -179,7 +186,7 @@ class SiniearAIProfileEntry extends StatelessWidget {
       children: [
         Text('AI로 프로필 채우기', style: SiniearTypography.formMedium),
         SizedBox(height: 8),
-        Text('약력·관심사·성향을 함께 정리해요', style: SiniearTypography.formRegular),
+        Text('약력과 관심사를 함께 정리해요', style: SiniearTypography.formRegular),
       ],
     ),
   );
@@ -198,11 +205,16 @@ class SiniearProfileChatBubble extends StatelessWidget {
     alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 320),
-      child: SiniearSurface(
-        bordered: isUser,
-        color: isUser ? SiniearColors.background : SiniearColors.tint,
-        child: Text(message, style: SiniearTypography.formRegular),
-      ),
+      child: isUser
+          ? Container(
+              padding: const EdgeInsets.all(16),
+              decoration: const BoxDecoration(
+                color: SiniearColors.tint,
+                borderRadius: SiniearRadii.control,
+              ),
+              child: Text(message, style: SiniearTypography.formRegular),
+            )
+          : Text(message, style: SiniearTypography.formRegular),
     ),
   );
 }

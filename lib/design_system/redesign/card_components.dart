@@ -215,6 +215,7 @@ class SiniearPersonalCardFront extends StatelessWidget {
     this.cardColor = SiniearCardColor.green,
     this.avatarImage,
     this.avatar,
+    this.showAvatar = true,
     this.onTap,
     this.favorite = false,
     this.onFavoriteChanged,
@@ -227,6 +228,7 @@ class SiniearPersonalCardFront extends StatelessWidget {
   final SiniearCardColor cardColor;
   final ImageProvider? avatarImage;
   final Widget? avatar;
+  final bool showAvatar;
   final VoidCallback? onTap;
   final bool favorite;
   final ValueChanged<bool>? onFavoriteChanged;
@@ -294,11 +296,12 @@ class SiniearPersonalCardFront extends StatelessWidget {
           width: centered ? 240 : 232,
           child: _cardText(headline, dark: dark, align: align, maxLines: 2),
         ),
-        Positioned(
-          left: centered ? 272 : 264,
-          top: 112,
-          child: _avatar(avatarImage, avatar),
-        ),
+        if (showAvatar)
+          Positioned(
+            left: centered ? 272 : 264,
+            top: 112,
+            child: _avatar(avatarImage, avatar),
+          ),
         if (onFavoriteChanged != null)
           Positioned(
             right: 0,
@@ -321,12 +324,14 @@ class SiniearPersonalCardBack extends StatelessWidget {
     required this.interests,
     this.style = SiniearPersonalCardStyle.basic,
     this.cardColor = SiniearCardColor.green,
+    this.hideEmptyFields = false,
   });
   final String job;
   final String activityGoals;
   final String interests;
   final SiniearPersonalCardStyle style;
   final SiniearCardColor cardColor;
+  final bool hideEmptyFields;
   @override
   Widget build(BuildContext context) {
     final centered = style == SiniearPersonalCardStyle.pattern;
@@ -367,13 +372,18 @@ class SiniearPersonalCardBack extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              row('직무', job),
+              if (!hideEmptyFields || job.isNotEmpty)
+                row('직무', job)
+              else
+                const SizedBox(height: 20),
               const SizedBox(height: 8),
-              row('앞으로의 활동', activityGoals, lines: 2),
+              if (!hideEmptyFields || activityGoals.isNotEmpty)
+                row('앞으로의 활동', activityGoals, lines: 2),
             ],
           ),
         ),
-        Positioned(left: left, top: 164, child: row('관심사', interests)),
+        if (!hideEmptyFields || interests.isNotEmpty)
+          Positioned(left: left, top: 164, child: row('관심사', interests)),
       ],
     );
   }
@@ -391,6 +401,21 @@ const _groupGradient = LinearGradient(
   stops: [0, .28, .6, 1],
 );
 
+Widget _registeredGroupBadge(Widget child) => Container(
+  width: 56,
+  height: 56,
+  clipBehavior: Clip.antiAlias,
+  decoration: const BoxDecoration(
+    color: SiniearColors.background,
+    borderRadius: SiniearRadii.field,
+  ),
+  foregroundDecoration: BoxDecoration(
+    borderRadius: SiniearRadii.field,
+    border: Border.all(color: SiniearColors.tint, width: 2),
+  ),
+  child: child,
+);
+
 class SiniearGroupCard extends StatelessWidget {
   const SiniearGroupCard({
     super.key,
@@ -400,7 +425,10 @@ class SiniearGroupCard extends StatelessWidget {
     this.ageGroup,
     this.activityTitle = '회원',
     this.badgeImage,
+    this.badge,
     this.avatarImage,
+    this.avatar,
+    this.showAvatar = true,
     this.onTap,
   });
   final String group;
@@ -409,7 +437,10 @@ class SiniearGroupCard extends StatelessWidget {
   final String? ageGroup;
   final String activityTitle;
   final ImageProvider? badgeImage;
+  final Widget? badge;
   final ImageProvider? avatarImage;
+  final Widget? avatar;
+  final bool showAvatar;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => _CardFrame(
@@ -423,17 +454,18 @@ class SiniearGroupCard extends StatelessWidget {
       Positioned(
         left: 16,
         top: 24,
-        child: badgeImage == null
-            ? const SiniearRedesignSvg(SiniearRedesignIcon.clubBadge)
-            : ClipRRect(
-                borderRadius: SiniearRadii.field,
-                child: Image(
-                  image: badgeImage!,
-                  width: 56,
-                  height: 56,
-                  fit: BoxFit.cover,
-                ),
-              ),
+        child: badge != null
+            ? _registeredGroupBadge(badge!)
+            : (badgeImage == null
+                  ? const SiniearRedesignSvg(SiniearRedesignIcon.clubBadge)
+                  : _registeredGroupBadge(
+                      Image(
+                        image: badgeImage!,
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.cover,
+                      ),
+                    )),
       ),
       Positioned(
         left: 88,
@@ -466,7 +498,8 @@ class SiniearGroupCard extends StatelessWidget {
             ),
           ),
         ),
-      Positioned(left: 280, top: 112, child: _avatar(avatarImage)),
+      if (showAvatar)
+        Positioned(left: 280, top: 112, child: _avatar(avatarImage, avatar)),
       Positioned(left: 32, top: 164, width: 288, child: _cardText(membership)),
     ],
   );
