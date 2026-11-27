@@ -7,8 +7,10 @@ import '../meetings/meeting_data.dart';
 import '../meetings/meeting_repository.dart';
 import '../../api/api_meeting_repository.dart';
 import 'club_meetings_data.dart';
-import 'club_badge_page.dart';
 import 'club_badge_repository.dart';
+import 'club_management_page.dart';
+import 'club_management_repository.dart';
+import 'club_account_scope.dart';
 
 enum ClubDetailStatus { visitor, pending, member, leader }
 
@@ -52,40 +54,79 @@ class ClubDetailPage extends StatefulWidget {
 class _ClubDetailPageState extends State<ClubDetailPage> {
   late ClubDetailStatus _status = widget.status;
   MeetingRepository? _repository;
-  ClubBadgeRepository? _badges;
-  Future<void> _manageBadge() async {
+  ClubManagementRepository? _management;
+  ManagedClub? _updatedClub;
+  Future<void> _manage() async {
     if (_status != ClubDetailStatus.leader) return;
-    final remote = _repository is ApiMeetingRepository
-        ? _repository! as ApiMeetingRepository
-        : null;
-    final badges = _badges ??=
-        widget.badgeRepository ??
-        (remote == null
-            ? LocalClubBadgeRepository(
-                groupId: widget.club.id,
-                name: widget.club.name,
-              )
-            : ApiClubBadgeRepository(remote.api, widget.club.id));
-    final changed = await Navigator.push<bool>(
+    final repo = _repository;
+    final management = _management ??= repo is ApiMeetingRepository
+        ? ApiClubManagementRepository(repo)
+        : LocalClubManagementRepository(
+            initialGroup: ManagedClub({
+              'id': widget.club.id,
+              'name': widget.club.name,
+              'description': widget.club.description,
+              'region_code': '11590',
+              'region_label': widget.club.region,
+              'interests': [widget.club.interest],
+              'status': 'active',
+              'my_membership_status': 'owner',
+              'owner_id': 'local',
+            }),
+          );
+    await Navigator.push<ManagedClub>(
       context,
-      MaterialPageRoute<bool>(
-        settings: RouteSettings(name: '/clubs/${widget.club.id}/badge'),
-        builder: (_) => ClubBadgePage(repository: badges),
+      MaterialPageRoute(
+        builder: (_) => ClubManagementPage(
+          repository: management,
+          groupId: widget.club.id,
+          meetingRepository: repo,
+          badgeRepository: widget.badgeRepository,
+        ),
       ),
     );
-    if (!mounted || changed != true || remote == null) return;
+    if (!mounted) return;
     try {
-      final group = await badges.load();
-      if (mounted) {
-        setState(
-          () => remote.groups = [
-            ...remote.groups.where((g) => g['id'] != group.id),
-            group.values,
-          ],
-        );
-      }
+      final group = await management.load(widget.club.id);
+      if (mounted) setState(() => _updatedClub = group);
     } on Object {
       if (mounted) _notice('동호회 정보를 다시 불러와 주세요.');
+    }
+  }
+
+  bool _joining = false;
+  Future<void> _join() async {
+    if (_joining || _status != ClubDetailStatus.visitor) return;
+    final repository = _repository;
+    setState(() => _joining = true);
+    try {
+      if (repository is ApiMeetingRepository) {
+        final account = repository.currentUserId;
+        final status = await repository.requestJoin(widget.club.id);
+        if (!mounted || account != repository.currentUserId) return;
+        setState(
+          () => _status = status == 'approved'
+              ? ClubDetailStatus.member
+              : ClubDetailStatus.pending,
+        );
+      } else if (repository?.isRemote ?? false) {
+        throw const MeetingRequestException(
+          '동호회 가입 신청 API 연동이 필요해요. 가입 신청은 아직 전송되지 않았어요.',
+        );
+      } else {
+        if (mounted) setState(() => _status = ClubDetailStatus.pending);
+      }
+      if (mounted) widget.onJoinRequested?.call();
+    } on Object catch (e) {
+      if (mounted) {
+        _notice(
+          e is MeetingRequestException
+              ? e.message
+              : '가입 신청을 보내지 못했어요. 다시 시도해 주세요.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _joining = false);
     }
   }
 
@@ -102,13 +143,26 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
     context,
   ).showSnackBar(SnackBar(content: Text(message)));
   Future<void> _create() async {
+    final data = _updatedClub == null
+        ? widget.data
+        : ClubMeetingsData(
+            memberships: [
+              ...widget.data.memberships.where((c) => c.id != widget.club.id),
+              _updatedClub!.membership,
+            ],
+            meetings: widget.data.meetings,
+          );
     await Navigator.push(
       context,
       MaterialPageRoute<MeetingDetail>(
-        builder: (_) => MeetingCreatePage(
-          clubId: widget.club.id,
-          clubData: widget.data,
-          repository: _repository,
+        builder: (_) => ClubAccountScope(
+          data: data,
+          child: MeetingCreatePage(
+            clubId: widget.club.id,
+            clubData: data,
+            repository: _repository,
+            district: _updatedClub?.region ?? widget.club.region,
+          ),
         ),
       ),
     );
@@ -117,7 +171,7 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final club = widget.club;
+    final club = _updatedClub?.membership ?? widget.club;
     final approved =
         _status == ClubDetailStatus.member ||
         _status == ClubDetailStatus.leader;
@@ -134,6 +188,8 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
             ))
               detailForClubMeeting(meeting, club),
           ];
+    final closed =
+        _updatedClub?.closed ?? (remote?.group(club.id)?['status'] == 'closed');
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -196,10 +252,10 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
                 const SizedBox(height: 24),
                 if (_status == ClubDetailStatus.leader) ...[
                   SiniearButton(
-                    label: '배지 이미지 관리',
+                    label: '동호회 관리',
                     formTypography: true,
                     variant: SiniearButtonVariant.secondary,
-                    onPressed: _manageBadge,
+                    onPressed: _manage,
                   ),
                   const SizedBox(height: 24),
                 ],
@@ -257,23 +313,19 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           child: SiniearButton(
             formTypography: true,
-            label: approved
+            isLoading: _joining,
+            label: closed
+                ? '운영이 종료된 동호회'
+                : approved
                 ? '동호회 모임 만들기'
                 : _status == ClubDetailStatus.pending
                 ? '가입 승인 대기 중'
                 : '동호회 가입 신청하기',
-            onPressed: _status == ClubDetailStatus.pending
+            onPressed: closed || _status == ClubDetailStatus.pending
                 ? null
                 : approved
                 ? _create
-                : () {
-                    if (_repository!.isRemote) {
-                      _notice('동호회 가입·승인 API 연동이 필요해요. 가입 신청은 아직 전송되지 않았어요.');
-                      return;
-                    }
-                    setState(() => _status = ClubDetailStatus.pending);
-                    widget.onJoinRequested?.call();
-                  },
+                : _join,
           ),
         ),
       ),

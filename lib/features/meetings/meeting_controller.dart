@@ -15,6 +15,7 @@ class MeetingController extends ChangeNotifier {
   bool _alive = true;
   String? registrationError;
   String? commentError;
+  String? commentsLoadError;
   bool loading = false;
   String? loadError;
   Future<void> reload() async {
@@ -25,6 +26,17 @@ class MeetingController extends ChangeNotifier {
     try {
       final result = await repository.load(snapshot.meeting);
       if (_alive) snapshot = result;
+      if (repository.supportsComments) {
+        try {
+          final comments = await repository.loadComments(result.meeting);
+          if (_alive) {
+            snapshot = snapshot.copy(comments: comments.comments);
+            commentsLoadError = null;
+          }
+        } catch (error) {
+          if (_alive) commentsLoadError = _message(error);
+        }
+      }
     } catch (error) {
       if (_alive) loadError = _message(error);
     } finally {
@@ -98,13 +110,16 @@ class MeetingController extends ChangeNotifier {
   Future<bool> _commentRequest(
     Future<MeetingSnapshot> Function() request,
   ) async {
-    if (commentBusy) return false;
+    if (commentBusy || loading || loadError != null) return false;
     commentBusy = true;
     commentError = null;
     notifyListeners();
     try {
       final result = await request();
-      if (_alive) snapshot = snapshot.copy(comments: result.comments);
+      if (_alive) {
+        snapshot = snapshot.copy(comments: result.comments);
+        commentsLoadError = null;
+      }
       return true;
     } catch (error) {
       if (_alive) commentError = _message(error);

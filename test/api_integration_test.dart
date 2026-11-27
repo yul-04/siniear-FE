@@ -106,6 +106,9 @@ class Backend {
           'next_cursor': null,
         });
       }
+      if (path.startsWith('/api/meetings/') && path.endsWith('/comments')) {
+        return jsonResponse({'items': [], 'next_cursor': null});
+      }
       if (path.startsWith('/api/meetings/')) {
         return jsonResponse(
           meetings.firstWhere((row) => path.endsWith(row['id'] as String)),
@@ -501,7 +504,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(MeetingDetailPage), findsOneWidget);
       expect(find.widgetWithText(OutlinedButton, '참가 취소'), findsOneWidget);
-      expect(find.byType(MeetingComments), findsNothing);
+      expect(find.byType(MeetingComments), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

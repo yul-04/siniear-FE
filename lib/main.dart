@@ -18,7 +18,9 @@ import 'features/profile/group_card_repository.dart';
 import 'features/profile/new_title_dialog.dart';
 import 'features/profile/interview_repository.dart';
 import 'features/profile/interview_page.dart';
+import 'features/profile/group_recommendations.dart';
 import 'features/explore/club_badge_preview.dart';
+import 'features/explore/club_management_preview.dart';
 import 'features/card_book/card_book_repository.dart';
 import 'features/card_book/card_book_page.dart';
 import 'features/card_book/received_card_page.dart';
@@ -54,6 +56,11 @@ import 'features/meetings/my_meetings_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  const clubScreen = String.fromEnvironment('CLUB_SCREEN_PREVIEW');
+  if (clubManagementScreens.containsKey(clubScreen)) {
+    runApp(ClubManagementPreviewApp(screen: clubScreen));
+    return;
+  }
   const badgeScreen = String.fromEnvironment('BADGE_SCREEN_PREVIEW');
   if (['M23', 'M23-1', 'M23-2'].contains(badgeScreen)) {
     runApp(ClubBadgePreviewApp(stage: badgeScreen));
@@ -374,6 +381,8 @@ class _SiniearAppState extends State<SiniearApp> {
             : ApiInterviewRepository(_api!.api),
         _api == null ? MemoryInterviewStore() : SecureInterviewStore(_api!.api),
       );
+  late final GroupRecommendationsRepository? _groupRecommendations =
+      _api == null ? null : ApiGroupRecommendationsRepository(_api!);
   Future<void> _openInterview(
     BuildContext context, {
     bool firstVisit = false,
@@ -384,6 +393,8 @@ class _SiniearAppState extends State<SiniearApp> {
         settings: const RouteSettings(name: '/profile/interview'),
         builder: (_) => InterviewPage(
           controller: _interview,
+          recommendations: _groupRecommendations,
+          onProfileSaved: _applyProfile,
           profiles: _profiles,
           cards: _cards,
           firstVisit: firstVisit,
@@ -637,12 +648,16 @@ class _SiniearAppState extends State<SiniearApp> {
           ReceivedCardPage(repository: _cardBook, cardId: 'book-tree'),
       '/interview-start': (_) => InterviewPage(
         controller: _interview,
+        recommendations: _groupRecommendations,
+        onProfileSaved: _applyProfile,
         profiles: _profiles,
         cards: _cards,
         firstVisit: true,
       ),
       '/profile/interview': (_) => InterviewPage(
         controller: _interview,
+        recommendations: _groupRecommendations,
+        onProfileSaved: _applyProfile,
         profiles: _profiles,
         cards: _cards,
         firstVisit:

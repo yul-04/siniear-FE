@@ -355,8 +355,11 @@ void main() {
       await t.tap(find.text('동호회로 돌아가기'));
       await t.pumpAndSettle();
       expect(find.byType(ClubDetailPage), findsOneWidget);
-      expect(find.text('배지 이미지 관리'), findsOneWidget);
-      await t.tap(find.text('배지 이미지 관리'));
+      expect(find.text('동호회 관리'), findsOneWidget);
+      await t.tap(find.text('동호회 관리'));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('동호회 뱃지 관리'));
+      await t.tap(find.text('동호회 뱃지 관리'));
       await t.pumpAndSettle();
       expect(find.byType(ClubBadgePage), findsOneWidget);
       await t.pumpWidget(
@@ -369,7 +372,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      expect(find.text('배지 이미지 관리'), findsNothing);
+      expect(find.text('동호회 관리'), findsNothing);
       expect(t.takeException(), isNull);
     },
   );

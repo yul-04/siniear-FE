@@ -2,6 +2,8 @@ import 'package:flutter/material.dart' hide SearchController;
 import '../design_system/design_system.dart';
 import '../features/explore/explore_data.dart';
 import '../features/explore/club_detail_page.dart';
+import '../features/explore/club_management_page.dart';
+import '../features/explore/club_management_repository.dart';
 import '../features/explore/club_meetings_data.dart';
 import '../features/meetings/meeting_navigation.dart';
 import '../features/meetings/meeting_create_page.dart';
@@ -359,7 +361,28 @@ class _ApiSearchPageState extends State<ApiSearchPage> {
                       variant: SiniearButtonVariant.secondary,
                       onPressed: state.more,
                     ),
-                  if (!groups) ...[
+                  if (groups) ...[
+                    const SizedBox(height: 24),
+                    SiniearButton(
+                      label: '동호회 만들기',
+                      formTypography: true,
+                      onPressed: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ClubManagementPage(
+                              repository: ApiClubManagementRepository(
+                                widget.repository,
+                              ),
+                              meetingRepository: widget.repository,
+                              initialStage: ClubManagementStage.create,
+                            ),
+                          ),
+                        );
+                        if (mounted) await _controller.refresh();
+                      },
+                    ),
+                  ] else ...[
                     const SizedBox(height: 24),
                     SiniearButton(
                       label: '＋ 번개모임 만들기',

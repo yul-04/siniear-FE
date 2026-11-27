@@ -3,6 +3,8 @@ import '../../design_system/design_system.dart';
 import '../../api/api_meeting_repository.dart';
 import '../meetings/meeting_repository.dart';
 import 'club_detail_page.dart';
+import 'club_management_page.dart';
+import 'club_management_repository.dart';
 import 'club_meetings_data.dart';
 import 'explore_data.dart';
 import 'explore_page.dart';
@@ -41,6 +43,24 @@ class _ClubDirectoryPageState extends State<ClubDirectoryPage> {
   }
 
   final _pending = <String>{};
+  final _createdClubs = <ClubMembership>[];
+  Future<void> _createClub() async {
+    final management = LocalClubManagementRepository();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ClubManagementPage(
+          repository: management,
+          meetingRepository: _repository,
+          initialStage: ClubManagementStage.create,
+        ),
+      ),
+    );
+    if (mounted && management.created && !management.group.closed) {
+      setState(() => _createdClubs.add(management.group.membership));
+    }
+  }
+
   @override
   void dispose() {
     _search.dispose();
@@ -62,6 +82,7 @@ class _ClubDirectoryPageState extends State<ClubDirectoryPage> {
         widget.publicClubs ??
         [
           ...widget.data.memberships,
+          ..._createdClubs,
           const ClubMembership(
             id: 'new-walking',
             name: '새봄 걷기 동호회',
@@ -192,9 +213,10 @@ class _ClubDirectoryPageState extends State<ClubDirectoryPage> {
                     when: club.description,
                     where: club.memberSummary ?? '동호회 상세 보기',
                     onTap: () {
-                      final mine = widget.data.memberships
-                          .where((c) => c.id == club.id)
-                          .firstOrNull;
+                      final mine = [
+                        ...widget.data.memberships,
+                        ..._createdClubs,
+                      ].where((c) => c.id == club.id).firstOrNull;
                       final status =
                           mine?.status == ClubMembershipStatus.approved
                           ? (mine!.role == ClubRole.leader
@@ -220,6 +242,11 @@ class _ClubDirectoryPageState extends State<ClubDirectoryPage> {
                   ),
                   const SizedBox(height: 16),
                 ],
+                SiniearButton(
+                  label: '동호회 만들기',
+                  formTypography: true,
+                  onPressed: _createClub,
+                ),
               ],
             ),
           ),

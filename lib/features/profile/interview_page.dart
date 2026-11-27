@@ -6,6 +6,7 @@ import 'interview_repository.dart';
 import 'interview_review_page.dart';
 import 'profile_repository.dart';
 import 'personal_card_repository.dart';
+import 'group_recommendations.dart';
 
 /// N09-A and N09 are empty/result states of one conversation.
 class InterviewPage extends StatefulWidget {
@@ -15,11 +16,15 @@ class InterviewPage extends StatefulWidget {
     required this.profiles,
     required this.cards,
     this.firstVisit = false,
+    this.recommendations,
+    this.onProfileSaved,
   });
   final InterviewController controller;
   final ProfileRepository profiles;
   final PersonalCardRepository cards;
   final bool firstVisit;
+  final GroupRecommendationsRepository? recommendations;
+  final ValueChanged<ProfileData>? onProfileSaved;
   @override
   State<InterviewPage> createState() => _InterviewPageState();
 }
@@ -28,6 +33,7 @@ class _InterviewPageState extends State<InterviewPage> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   bool _openingReview = false, _leaving = false;
+  ProfileData? _savedData;
   InterviewController get _chat => widget.controller;
   @override
   void initState() {
@@ -64,6 +70,13 @@ class _InterviewPageState extends State<InterviewPage> {
   }
 
   void _saved(ProfileData data) {
+    if (widget.recommendations != null) {
+      final changed =
+          _savedData?.version != data.version || _savedData?.id != data.id;
+      setState(() => _savedData = data);
+      if (changed) widget.onProfileSaved?.call(data);
+      return;
+    }
     if (!_leaving) {
       _leaving = true;
       Navigator.pop(context, data);
@@ -93,7 +106,7 @@ class _InterviewPageState extends State<InterviewPage> {
       if (exit != true || !mounted) return;
     }
     setState(() => _leaving = true);
-    Navigator.pop(context);
+    Navigator.pop(context, _savedData);
   }
 
   Future<void> _send() async {
@@ -188,7 +201,7 @@ class _InterviewPageState extends State<InterviewPage> {
       const Text('프로필 정리 결과', style: SiniearTypography.formMedium),
       const SizedBox(height: 8),
       Text(
-        '대화에서 정리한 초안이에요',
+        _savedData != null ? '저장한 프로필이에요' : '대화에서 정리한 초안이에요',
         style: SiniearTypography.formRegular.copyWith(
           color: SiniearColors.navInactive,
         ),
@@ -307,7 +320,18 @@ class _InterviewPageState extends State<InterviewPage> {
                               isUser: _chat.messages[i]['user'] == true,
                             ),
                           ],
-                          if (draft != null) _summary(draft),
+                          if (_savedData != null)
+                            _summary(_savedData!.values)
+                          else if (draft != null)
+                            _summary(draft),
+                          if (_savedData != null &&
+                              widget.recommendations != null)
+                            GroupRecommendationsSection(
+                              key: ValueKey(
+                                'recommendations-${_savedData!.id}-${_savedData!.version}',
+                              ),
+                              repository: widget.recommendations!,
+                            ),
                           if (_chat.busy)
                             const Padding(
                               padding: EdgeInsets.all(16),
@@ -333,56 +357,59 @@ class _InterviewPageState extends State<InterviewPage> {
                         ],
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _input,
-                              enabled: _chat.canAnswer,
-                              minLines: 1,
-                              maxLines: 4,
-                              maxLength: 2000,
-                              style: SiniearTypography.formRegular,
-                              textInputAction: TextInputAction.send,
-                              onChanged: (_) => setState(() {}),
-                              onSubmitted: (_) => _send(),
-                              decoration: InputDecoration(
-                                counterText: '',
-                                hintText: '이야기를 더 남겨주세요',
-                                hintStyle: SiniearTypography.formRegular
-                                    .copyWith(color: SiniearColors.navInactive),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          SizedBox(
-                            width: 96,
-                            child: OutlinedButton(
-                              onPressed: _chat.canAnswer ? _send : null,
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(96, 56),
-                                padding: const EdgeInsets.all(8),
-                                backgroundColor: SiniearColors.tint,
-                                disabledBackgroundColor: SiniearColors.tint,
-                                disabledForegroundColor: SiniearColors.text,
-                                foregroundColor: SiniearColors.text,
-                                textStyle: SiniearTypography.formRegular,
-                                side: const BorderSide(
-                                  color: SiniearColors.primary,
-                                ),
-                                shape: const RoundedRectangleBorder(
-                                  borderRadius: SiniearRadii.field,
+                    if (_savedData == null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _input,
+                                enabled: _chat.canAnswer,
+                                minLines: 1,
+                                maxLines: 4,
+                                maxLength: 2000,
+                                style: SiniearTypography.formRegular,
+                                textInputAction: TextInputAction.send,
+                                onChanged: (_) => setState(() {}),
+                                onSubmitted: (_) => _send(),
+                                decoration: InputDecoration(
+                                  counterText: '',
+                                  hintText: '이야기를 더 남겨주세요',
+                                  hintStyle: SiniearTypography.formRegular
+                                      .copyWith(
+                                        color: SiniearColors.navInactive,
+                                      ),
                                 ),
                               ),
-                              child: const Text('보내기'),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: 96,
+                              child: OutlinedButton(
+                                onPressed: _chat.canAnswer ? _send : null,
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(96, 56),
+                                  padding: const EdgeInsets.all(8),
+                                  backgroundColor: SiniearColors.tint,
+                                  disabledBackgroundColor: SiniearColors.tint,
+                                  disabledForegroundColor: SiniearColors.text,
+                                  foregroundColor: SiniearColors.text,
+                                  textStyle: SiniearTypography.formRegular,
+                                  side: const BorderSide(
+                                    color: SiniearColors.primary,
+                                  ),
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: SiniearRadii.field,
+                                  ),
+                                ),
+                                child: const Text('보내기'),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -400,12 +427,18 @@ class _InterviewPageState extends State<InterviewPage> {
                     vertical: 16,
                   ),
                   child: SiniearButton(
-                    label: ready ? '정리한 프로필 확인' : '나중에 계속하기',
+                    label: _savedData != null
+                        ? '내 프로필로 돌아가기'
+                        : ready
+                        ? '정리한 프로필 확인'
+                        : '나중에 계속하기',
                     formTypography: true,
                     variant: ready
                         ? SiniearButtonVariant.primary
                         : SiniearButtonVariant.secondary,
-                    onPressed: ready
+                    onPressed: _savedData != null
+                        ? _leave
+                        : ready
                         ? (_chat.canReview && !_openingReview ? _review : null)
                         : (_chat.busy ? null : _leave),
                   ),

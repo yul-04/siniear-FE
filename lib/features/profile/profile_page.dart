@@ -14,6 +14,9 @@ import 'group_card_page.dart';
 import 'group_card_repository.dart';
 import 'interview_repository.dart';
 import 'interview_page.dart';
+import 'group_recommendations.dart';
+import '../../api/api_meeting_repository.dart';
+import '../meetings/meeting_repository.dart';
 
 /// N01: profile overview. N02 shares the first-profile editor and API contract.
 class ProfilePage extends StatefulWidget {
@@ -70,12 +73,20 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _ai() async {
     if (_editing) return;
     setState(() => _editing = true);
+    final meetings = MeetingRepositoryScope.maybeOf(context);
     final saved = await Navigator.push<ProfileData>(
       context,
       MaterialPageRoute<ProfileData>(
         settings: const RouteSettings(name: '/profile/interview'),
         builder: (_) => InterviewPage(
           controller: _chat,
+          recommendations: meetings is ApiMeetingRepository
+              ? ApiGroupRecommendationsRepository(meetings)
+              : null,
+          onProfileSaved: (profile) {
+            widget.onSaved?.call(profile);
+            _load();
+          },
           profiles: widget.repository,
           cards: widget.cards ?? LocalPersonalCardRepository(widget.repository),
         ),

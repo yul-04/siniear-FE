@@ -57,7 +57,7 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
   @override
   bool get isRemote => true;
   @override
-  bool get supportsComments => false;
+  bool get supportsComments => true;
   @override
   String get currentUserId => api.config.seniorId;
   String regionLabel(String code) =>
@@ -289,18 +289,159 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
     return load(meeting);
   }
 
+  final _joinKeys = <String, String>{};
+  Future<String> requestJoin(String groupId) async {
+    final account = currentUserId;
+    final scope = '$account/$groupId';
+    final key = _joinKeys.putIfAbsent(scope, _requestKey);
+    final data = await api.request(
+      'POST',
+      'groups/$groupId/join-requests',
+      headers: {'Idempotency-Key': key},
+    );
+    if (account != currentUserId) {
+      throw const ApiException('계정이 변경됐어요. 다시 확인해 주세요.');
+    }
+    if (data is! Map ||
+        data['group_id'] != groupId ||
+        data['senior_id'] != account ||
+        !['pending', 'approved'].contains(data['status'])) {
+      throw const ApiException(
+        '가입 신청 결과를 확인하지 못했어요. 다시 확인해 주세요.',
+        uncertain: true,
+      );
+    }
+    _joinKeys.remove(scope);
+    return data['status'] as String;
+  }
+
+  final _commentKeys = <String, String>{};
+  final _commentCommitted = <String>{};
+  MeetingComment _decodeComment(
+    Map<String, dynamic> row,
+    MeetingDetail meeting,
+  ) => MeetingComment(
+    id: row['id'] as String,
+    authorId: row['author_id'] as String,
+    author: row['author_name'] as String,
+    body: row['content'] as String,
+    parentId: row['parent_comment_id'] as String?,
+    isOrganizer: row['author_id'] == meeting.ownerId,
+    edited: row['updated_at'] != row['created_at'],
+  );
+  @override
+  Future<MeetingSnapshot> loadComments(MeetingDetail meeting) async {
+    final account = currentUserId;
+    final roots = await api.all('meetings/${meeting.id}/comments');
+    final replies = await Future.wait([
+      for (final root in roots)
+        if ((root['reply_count'] as int? ?? 0) > 0)
+          api.all('comments/${root['id']}/replies'),
+    ]);
+    if (account != currentUserId) {
+      throw const ApiException('계정이 변경됐어요. 댓글을 다시 불러와 주세요.');
+    }
+    final rows = [...roots, for (final page in replies) ...page];
+    final ids = <String>{};
+    final rootIds = roots.map((r) => r['id']).toSet();
+    final comments = <MeetingComment>[];
+    for (final row in rows) {
+      if (row['meeting_id'] != meeting.id ||
+          row['post_id'] != null ||
+          (row['parent_comment_id'] != null &&
+              !rootIds.contains(row['parent_comment_id']))) {
+        throw const ApiException('이 모임의 댓글인지 확인하지 못했어요.');
+      }
+      final comment = _decodeComment(row, meeting);
+      if (ids.add(comment.id)) comments.add(comment);
+    }
+    final result = read(meeting).copy(comments: comments);
+    _cache[meeting.id] = result;
+    return result;
+  }
+
   @override
   Future<MeetingSnapshot> saveComment(
     MeetingDetail meeting,
     String body, {
     String? id,
     String? parentId,
-  }) async => throw const MeetingRequestException('일정 댓글 API가 제공되지 않습니다.');
+  }) async {
+    final content = body.trim();
+    if (content.isEmpty || content.runes.length > 1000) {
+      throw const MeetingRequestException('댓글은 1~1,000자로 입력해 주세요.');
+    }
+    final account = currentUserId;
+    final operation = '$account/${meeting.id}/$id/$parentId/$content';
+    if (!_commentCommitted.contains(operation)) {
+      final path = id != null
+          ? 'comments/$id'
+          : parentId != null
+          ? 'comments/$parentId/replies'
+          : 'meetings/${meeting.id}/comments';
+      final saved = await api.request(
+        id == null ? 'POST' : 'PATCH',
+        path,
+        body: {'content': content},
+        headers: id == null
+            ? {
+                'Idempotency-Key': _commentKeys.putIfAbsent(
+                  operation,
+                  _requestKey,
+                ),
+              }
+            : null,
+      );
+      if (saved is! Map ||
+          saved['id'] is! String ||
+          saved['meeting_id'] != meeting.id ||
+          saved['post_id'] != null ||
+          saved['author_id'] != account ||
+          saved['content'] != content ||
+          (id != null && saved['id'] != id) ||
+          (id == null && saved['parent_comment_id'] != parentId)) {
+        throw const ApiException(
+          '댓글 저장 결과를 확인하지 못했어요. 다시 시도해 주세요.',
+          uncertain: true,
+        );
+      }
+      if (account != currentUserId) {
+        throw const ApiException('계정이 변경됐어요. 다시 확인해 주세요.');
+      }
+      _commentCommitted.add(operation);
+    }
+    final result = await loadComments(meeting);
+    _commentCommitted.remove(operation);
+    _commentKeys.remove(operation);
+    return result;
+  }
+
   @override
   Future<MeetingSnapshot> deleteComment(
     MeetingDetail meeting,
     String id,
-  ) async => throw const MeetingRequestException('일정 댓글 API가 제공되지 않습니다.');
+  ) async {
+    final operation = '$currentUserId/${meeting.id}/delete/$id';
+    final account = currentUserId;
+    if (!_commentCommitted.contains(operation)) {
+      try {
+        await api.request('DELETE', 'comments/$id');
+      } on ApiException catch (e) {
+        if (e.status != 404) rethrow;
+        final fresh = await loadComments(meeting);
+        if (fresh.comments.any((comment) => comment.id == id)) rethrow;
+        return fresh;
+      }
+      if (account != currentUserId) {
+        throw const ApiException('계정이 변경됐어요. 다시 확인해 주세요.');
+      }
+      _commentCommitted.add(operation);
+    }
+    final result = await loadComments(meeting);
+    _commentCommitted.remove(operation);
+    return result;
+  }
+
   @override
   void dispose() {
     _disposed = true;

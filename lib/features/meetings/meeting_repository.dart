@@ -8,11 +8,13 @@ class MeetingRequestException implements Exception {
   final String message;
 }
 
-/// Implement with the registration/comment API when its contract is available.
+/// Shared contract for server-backed and local meeting state.
 abstract class MeetingRepository {
   bool get isRemote => false;
   bool get supportsComments => true;
   Future<MeetingSnapshot> load(MeetingDetail meeting) async => read(meeting);
+  Future<MeetingSnapshot> loadComments(MeetingDetail meeting) async =>
+      read(meeting);
   List<MeetingSnapshot> get createdMeetings;
   List<MeetingSnapshot> get registrationHistory => const [];
   Future<MeetingSnapshot> create(MeetingDraft draft);

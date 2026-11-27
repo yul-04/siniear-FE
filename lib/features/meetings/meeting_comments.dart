@@ -95,7 +95,7 @@ class _MeetingCommentsState extends State<MeetingComments> {
               ),
             ),
             Text(
-              '최신순',
+              '작성순',
               style: SiniearTypography.formRegular.copyWith(
                 color: SiniearColors.navInactive,
               ),
@@ -197,6 +197,20 @@ class _MeetingCommentsState extends State<MeetingComments> {
               color: SiniearColors.danger,
             ),
           ),
+        if (controller.commentsLoadError != null) ...[
+          Text(
+            controller.commentsLoadError!,
+            style: SiniearTypography.formRegular.copyWith(
+              color: SiniearColors.danger,
+            ),
+          ),
+          TextButton(
+            onPressed: controller.loading || controller.commentBusy
+                ? null
+                : controller.reload,
+            child: const Text('댓글 다시 불러오기'),
+          ),
+        ],
       ],
     );
   }
@@ -228,7 +242,7 @@ class _CommentInput extends StatelessWidget {
       style: SiniearTypography.formRegular,
       minLines: multiline ? (compact ? 2 : 4) : null,
       maxLines: multiline ? null : 1,
-      maxLength: 5000,
+      maxLength: 1000,
       decoration: InputDecoration(
         hintText: hint,
         counterText: '',

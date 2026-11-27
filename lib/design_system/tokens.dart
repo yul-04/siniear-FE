@@ -12,6 +12,7 @@ abstract final class SiniearColors {
   static const soft = Color(0xFFF7F8F6);
   static const navInactive = Color(0xFF818181);
   static const danger = Color(0xFFDC3535);
+  static const destructiveAction = Color(0xFF9F3038);
   static const onDanger = Color(0xFFFFFFFF);
   static const kakao = Color(0xFFFEE500);
 }
