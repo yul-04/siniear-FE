@@ -90,7 +90,6 @@ GET은 커서를 따라 모든 페이지를 읽고, 시각은 UTC 응답을 한�
 - 댓글 API는 **그룹 게시글**에 대한 API입니다. 일정 상세의 예시 댓글을 여기에 임의 연결하지 않으며
   API 모드에서는 일정 댓글 입력을 숨깁니다. 게시판 화면 연동은 후속 작업입니다.
 - 로그인 시 본인 프로필을 조회합니다. 홈 표시 이름 등 기존 화면의 프로필 데이터 바인딩은 별도 연동이 필요합니다.
-- 안부전화는 예시 화면임을 표시하며 실제 예약·발신 API에 연결하지 않았습니다.
 
 Figma 예시 데이터로 실행하려면 아래 옵션을 사용합니다. 아래 화면별 설명의 고정 예시 데이터는 이 모드 기준입니다.
 
@@ -115,7 +114,7 @@ LIVE_API 테스트는 현재 서버의 GET만 실행하며 공유 데이터를 �
 
 [Figma 원본](https://www.figma.com/design/04kcBVydKhMUh9O0s2cP7p/?node-id=4-340)
 
-인사말·설정, 오늘의 약속, 모임 찾기·안부전화 빠른 메뉴,
+인사말·설정, 오늘의 약속, 모임 찾기 빠른 메뉴,
 추천 모임 카드와 하단 내비게이션을 구현했습니다.
 `lib/features/home/home_data.dart`의 `HomeData.sample`은 Figma 예시 데이터입니다.
 실제 사용자·날짜·모임 API 연동은 아직 없으며 `HomePage(data: ...)`로 데이터를 교체할 수 있습니다.
@@ -123,7 +122,6 @@ LIVE_API 테스트는 현재 서버의 GET만 실행하며 공유 데이터를 �
 내 일정 확인하기와 내 모임 탭은 오늘의 약속 요약을,
 추천 모임 카드는 03 모임 상세 및 참가 화면으로 이동합니다.
 모임 찾기·더보기·하단 모임 탐색 메뉴는 `/explore` 화면으로 이동합니다.
-홈 빠른 메뉴와 각 화면 하단의 안부전화 메뉴는 `/calls`로 이동합니다.
 설정은 준비 중 안내를 표시합니다.
 
 휴대폰의 시간·배터리 표시는 운영체제 상태 표시줄을 사용하며,
@@ -191,45 +189,6 @@ flutter run --dart-define=USE_API=false --dart-define=DEMO_CLUB_LEADER=true
 이 옵션은 `ClubMeetingsData.leaderSample`을 넣는 개발용 미리보기입니다.
 실제 계정 데이터는 `SiniearApp(clubData: ...)`로 전달합니다.
 기본 실행은 일반 회원 예시를 사용합니다.
-
-## 안부전화 일정 및 기록 (05)
-
-[Figma 05 원본](https://www.figma.com/design/04kcBVydKhMUh9O0s2cP7p/?node-id=4-598)
-
-다음 전화 일정, 통화 기록, 전체·통화 완료·미응답·통화 실패 상태 필터,
-일정 추가 버튼과 기록 없음 상태를 구현했습니다.
-통화 요약의 완료·처리 중·실패·없음 상태를 데이터로 구분합니다.
-홈과 모임 탐색의 안부전화 메뉴에서 열 수 있으며, 모임 탐색으로 복귀하면 기존 검색 상태를 유지합니다.
-
-전화 일정 관리·반복 일정은 [05-1 반복 전화 일정](https://www.figma.com/design/04kcBVydKhMUh9O0s2cP7p/?node-id=71-568)을 엽니다.
-등록·수정·삭제와 켜기·끄기는 앱 공통 메모리 데이터에 반영되고,
-사용 중인 예시 일정 중 가장 빠른 `nextAt`을 다음 전화로 표시합니다.
-활성 일정이 없거나 등록 일정이 없을 때도 안내합니다.
-다른 화면으로 나갔다 돌아와도 일정 변경이 유지되며 앱을 재시작하면 초기화됩니다.
-
-`CallsData.sample`의 날짜·기록은 Figma에 지정된 고정 예시입니다.
-신규·수정 일정은 한국 시간 기준으로 다음 발생 시각을 계산합니다.
-실제 발신·예약과 서버 저장은 아직 연결하지 않았으며, 통화 기록은 예시 데이터로 유지됩니다.
-
-## 안부전화 후속 화면 (05-1, 05-2, 05-3, 05-4)
-
-- [05-1 반복 전화 일정](https://www.figma.com/design/04kcBVydKhMUh9O0s2cP7p/?node-id=71-568): 목록, 사용 여부 변경, 등록·수정·삭제 연결.
-- [05-2 전화 일정 설정](https://www.figma.com/design/04kcBVydKhMUh9O0s2cP7p/?node-id=71-605): 반복 요일 다중 선택, 오전/오후와 시각, 회원정보의 마스킹된 번호, 수신 동의, 일정 사용 여부.
-- [05-3 통화 상세 및 요약](https://www.figma.com/design/04kcBVydKhMUh9O0s2cP7p/?node-id=71-666): 선택한 기록의 날짜·상태·통화 시간과 요약 완료/처리 중/실패/없음 표시.
-- [05-4 삭제 확인](https://www.figma.com/design/04kcBVydKhMUh9O0s2cP7p/?node-id=71-693): 유지하기는 변경 없이 닫고, 삭제는 선택한 일정만 제거하며 통화 기록을 보존.
-
-05의 `전화 일정 관리` 또는 `반복 일정`에서 05-1을 열고, `수정`이나 `＋ 전화 일정 등록`에서 05-2로 이동합니다.
-05의 `＋ 전화 일정 추가`에서도 설정 폼을 열 수 있습니다. 통화 기록 카드를 누르면 05-3을 엽니다.
-신규 일정의 수신 동의는 기본 해제 상태이며 직접 선택해야 저장됩니다.
-요일 없음·미확인 전화번호·동의 누락을 검증하고, 저장 중 중복 요청 및 이탈을 막습니다.
-실패 시 설정을 유지하고 재시도할 수 있으며, 수정 후 뒤로가면 취소를 확인합니다.
-
-`CallsController`와 `CallsScope`가 앱 실행 중 상태를 공유합니다.
-`CallsData`의 전화번호 확인 값은 회원정보 API를 위한 예시이며, 실제 번호 확인과 수신 동의 검증은 서버 연동이 필요합니다.
-실제 전화 발신이나 진행 중 통화 종료는 수행하지 않습니다.
-
-미리보기: `build/call_schedules_preview.png`, `build/call_schedule_form_preview.png`,
-`build/call_detail_preview.png`, `build/call_delete_confirmation_preview.png`.
 
 ## 모임 상세 및 참가 (03, 03-1, 03-2, 03-3)
 
@@ -302,7 +261,6 @@ flutter test --dart-define=CAPTURE_DESIGN_PREVIEW=true
 
 출력: `build/home_preview.png`, `build/explore_preview.png`,
 `build/club_meetings_preview.png`, `build/club_leader_preview.png`,
-`build/calls_preview.png`, `build/call_schedules_preview.png`,
 `build/meeting_detail_preview.png`, `build/meeting_confirmed_preview.png`,
 `build/meeting_canceled_preview.png`, `build/meeting_cancel_confirmation.png`,
 `build/meeting_create_preview.png`,

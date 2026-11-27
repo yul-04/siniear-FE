@@ -73,7 +73,6 @@ class BookItem {
     required this.exchangedAt,
     required this.favorite,
     this.method,
-    this.localContext,
   });
   factory BookItem.fromJson(Map<String, dynamic> data) {
     if (data['is_favorite'] is! bool) {
@@ -91,22 +90,17 @@ class BookItem {
   final bool favorite;
   final String? method;
 
-  /// Only explicit local design fixtures have a meeting-place context.
-  final String? localContext;
   BookItem withFavorite(bool value) => BookItem(
     card: card,
     exchangedAt: exchangedAt,
     favorite: value,
     method: method,
-    localContext: localContext,
   );
-  String get context =>
-      localContext ??
-      (method == 'qr'
-          ? 'QR로 명함을 교환했어요'
-          : card.isGroup
-          ? '${card.group!['name']} 소속 명함이에요'
-          : '서로 나눈 명함이에요');
+  String get context => method == 'qr'
+      ? 'QR로 명함을 교환했어요'
+      : card.isGroup
+      ? '${card.group!['name']} 소속 명함이에요'
+      : '서로 나눈 명함이에요';
   String get dateLabel => '${_date(exchangedAt)} 명함을 교환했어요';
 }
 
@@ -299,7 +293,6 @@ class LocalCardBookRepository extends CardBookRepository {
       }),
       exchangedAt: DateTime(2026, 11, 24),
       favorite: favorite,
-      localContext: '우리동네 공작소에서 만났어요',
     );
     return LocalCardBookRepository(
       items: [

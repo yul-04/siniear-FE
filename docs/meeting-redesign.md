@@ -55,7 +55,7 @@ flutter test --dart-define=CAPTURE_DESIGN_PREVIEW=true test/meeting_redesign_tes
 
 ## 이전 코드 처리
 
-기존 홈·전화 화면은 유지한다. 번개모임과 동호회를 포함한 모임 영역 전체에서 같은 새 하단 메뉴를 사용한다. 홈의 일정 확인은 M01로 연결한다.
+기존 홈 화면은 유지한다. 번개모임과 동호회를 포함한 모임 영역 전체에서 같은 새 하단 메뉴를 사용한다. 홈의 일정 확인은 M01로 연결한다.
 기존 댓글 타일·항상 열려 있던 입력창·요약 전용 바텀시트는 새 부품으로 대체했다.
 색상·글꼴·버튼·입력창·모임 카드, repository와 API 클라이언트는 계속 사용한다.
 
@@ -63,7 +63,6 @@ flutter test --dart-define=CAPTURE_DESIGN_PREVIEW=true test/meeting_redesign_tes
 
 홈 하단의 **모임**은 M01 `/my-meetings`를 먼저 연다.
 M01의 **모임 찾기**에서 M02 탐색으로 이동하며, 뒤로 가면 M01로 돌아온다.
-레거시 전화 화면에서 모임 영역으로 이동할 때도 M01을 먼저 연다.
 홈 본문에 있는 명시적인 검색/추천 바로가기는 유지한다.
 
 ## 2026-11-25 삭제 사항 재확인

@@ -6,8 +6,7 @@ import '../tokens.dart';
 enum SiniearDestination {
   home('홈', 'home'),
   explore('모임 탐색', 'search'),
-  meetings('내 모임', 'calendar'),
-  calls('안부전화', 'phone');
+  meetings('내 모임', 'calendar');
 
   const SiniearDestination(this.label, this.asset);
   final String label;

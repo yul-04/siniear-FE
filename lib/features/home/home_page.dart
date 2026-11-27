@@ -80,7 +80,6 @@ class HomePage extends StatelessWidget {
                 const SizedBox(height: 24),
                 _QuickActions(
                   onExplore: () => Navigator.pushNamed(context, '/explore'),
-                  onCalls: () => Navigator.pushNamed(context, '/calls'),
                 ),
                 const SizedBox(height: 24),
                 if (data.hasRecommendation)
@@ -199,41 +198,15 @@ class _InformationRow extends StatelessWidget {
 }
 
 class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.onExplore, required this.onCalls});
+  const _QuickActions({required this.onExplore});
   final VoidCallback onExplore;
-  final VoidCallback onCalls;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final explore = _QuickAction(
-        label: '모임 찾기',
-        description: '가까운 이웃과 함께',
-        asset: 'quick_search',
-        onTap: onExplore,
-      );
-      final calls = _QuickAction(
-        label: '안부전화',
-        description: '따뜻한 안부 나누기',
-        asset: 'quick_phone',
-        onTap: onCalls,
-      );
-      if (constraints.maxWidth < 320 ||
-          MediaQuery.textScalerOf(context).scale(16) > 20) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [explore, const SizedBox(height: 16), calls],
-        );
-      }
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: explore),
-          const SizedBox(width: 16),
-          Expanded(child: calls),
-        ],
-      );
-    },
+  Widget build(BuildContext context) => _QuickAction(
+    label: '모임 찾기',
+    description: '가까운 이웃과 함께',
+    asset: 'quick_search',
+    onTap: onExplore,
   );
 }
 

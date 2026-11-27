@@ -50,7 +50,8 @@ void main() {
     expect(find.text('반가워요, 햇살산책님'), findsOneWidget);
     expect(find.text('함께 걷는 저녁 산책'), findsOneWidget);
     expect(find.text('아침 공원 산책'), findsOneWidget);
-    expect(find.byType(SvgPicture), findsNWidgets(9));
+    expect(find.byType(SvgPicture), findsNWidgets(8));
+    expect(find.text('안부전화'), findsNothing);
     for (final icon in tester.widgetList<SvgPicture>(find.byType(SvgPicture))) {
       expect(icon.width, 24);
       expect(icon.height, 24);

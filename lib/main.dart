@@ -44,8 +44,6 @@ import 'features/meetings/meeting_data.dart';
 import 'features/meetings/meeting_draft.dart';
 import 'features/explore/explore_page.dart';
 import 'features/explore/club_meetings_data.dart';
-import 'features/calls/calls_page.dart';
-import 'features/calls/calls_controller.dart';
 import 'features/meetings/meeting_repository.dart';
 import 'features/meetings/meeting_detail_page.dart';
 import 'features/meetings/meeting_create_page.dart';
@@ -328,7 +326,6 @@ class SiniearApp extends StatefulWidget {
 }
 
 class _SiniearAppState extends State<SiniearApp> {
-  final _calls = CallsController();
   String? _profileNickname, _profileRegion;
   bool _profileCompleted = false;
   late final _profiles =
@@ -469,7 +466,6 @@ class _SiniearAppState extends State<SiniearApp> {
   @override
   void dispose() {
     if (widget.interviewController == null) _interview.dispose();
-    _calls.dispose();
     if (widget.meetingRepository == null && _meetings is ApiMeetingRepository) {
       _meetings.dispose();
     }
@@ -541,7 +537,7 @@ class _SiniearAppState extends State<SiniearApp> {
         repository: _meetings,
         child: ClubAccountScope(
           data: _api?.ownedClubs ?? widget.clubData,
-          child: CallsScope(controller: _calls, child: child!),
+          child: child!,
         ),
       );
       return _api == null
@@ -724,7 +720,6 @@ class _SiniearAppState extends State<SiniearApp> {
       '/clubs': (_) => _api == null
           ? ExplorePage(initialTab: ExploreTab.clubs, clubData: widget.clubData)
           : ApiExplorePage(repository: _api!, tab: ExploreTab.clubs),
-      '/calls': (_) => CallsPage(demoBanner: _api != null),
       '/my-meetings': (_) => _api == null
           ? MyMeetingsPage(repository: _meetings)
           : ApiMyMeetingsPage(repository: _api!),

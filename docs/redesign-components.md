@@ -63,10 +63,9 @@ import 'package:siniear_fe/design_system/redesign/redesign.dart';
 | --- | --- |
 | `tokens.dart`, `theme.dart`, 폰트 | 색상·글꼴·간격·기본 버튼 규격이 같아 유지 |
 | `siniear_button.dart`, `siniear_text_field.dart`, `siniear_choice_button.dart`, `siniear_filter_row.dart` | 새 컴포넌트에서도 재사용 |
-| `siniear_bottom_navigation.dart` | 홈·탐색·전화·상세 화면에서 사용 중. 해당 화면의 새 탭 구조 전환 후 사용처가 없어지면 삭제 |
+| `siniear_bottom_navigation.dart` | 레거시 디자인 미리보기에서 홈·탐색·내 모임 탭을 표시 |
 | `siniear_page_header.dart` | 기존 화면에서 사용 중. 새 화면 제목으로 전환 후 사용처가 없어지면 삭제 |
 | `siniear_meeting_card.dart` | 홈·탐색·API 목록에서 사용 중. 목록 화면을 새 디자인으로 교체한 뒤 판단 |
-| `siniear_call_history_card.dart`, `features/calls/` | 새 화면에서 전화 기능의 진입점/범위를 확정한 후 판단 |
 | 기존 `preview_page.dart` | 기존 컴포넌트 비교용으로 유지. 이전 디자인을 모두 걷어낸 뒤 삭제 가능 |
 | `lib/api/`, `MeetingController`, repository, 참가·취소 처리, 작성 검증 | 유지. 새 화면에서 기존 로직에 연결 |
 | 기존 아이콘 | 기존 화면에서 참조 중. 새 아이콘으로 전환 후 참조가 없어진 파일만 삭제 |

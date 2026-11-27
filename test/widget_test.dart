@@ -166,13 +166,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('안부전화'));
+    await tester.tap(find.text('내 모임'));
     await tester.pumpAndSettle();
     expect(
       tester
           .widget<SiniearBottomNavigation>(find.byType(SiniearBottomNavigation))
           .selectedDestination,
-      SiniearDestination.calls,
+      SiniearDestination.meetings,
     );
     await tester.drag(find.byType(ListView), const Offset(0, -1200));
     await tester.pumpAndSettle();
