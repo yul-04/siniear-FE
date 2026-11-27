@@ -1,3 +1,4 @@
+import '../card_book/card_book_navigation.dart';
 import 'package:flutter/material.dart';
 import '../../design_system/redesign/redesign.dart';
 import 'my_meetings_page.dart';
@@ -33,6 +34,14 @@ class MeetingNavigation extends StatelessWidget {
             );
           }
         case SiniearProfileDestination.cards:
+          if (context
+                  .findAncestorWidgetOfExactType<MaterialApp>()
+                  ?.routes
+                  ?.containsKey('/card-book') ??
+              false) {
+            returnToCardBook(context);
+            return;
+          }
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('${destination.label} 화면을 준비하고 있어요.')),
           );

@@ -1,3 +1,4 @@
+import '../card_book/card_book_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -392,7 +393,15 @@ class _ProfilePageState extends State<ProfilePage> {
                   case SiniearProfileDestination.meetings:
                     Navigator.pushNamed(context, '/my-meetings');
                   case SiniearProfileDestination.cards:
-                    _upcoming('명함첩');
+                    if (context
+                            .findAncestorWidgetOfExactType<MaterialApp>()
+                            ?.routes
+                            ?.containsKey('/card-book') ??
+                        false) {
+                      returnToCardBook(context);
+                    } else {
+                      _upcoming('명함첩');
+                    }
                   case SiniearProfileDestination.profile:
                     break;
                 }

@@ -7,6 +7,8 @@ import '../meetings/meeting_data.dart';
 import '../meetings/meeting_repository.dart';
 import '../../api/api_meeting_repository.dart';
 import 'club_meetings_data.dart';
+import 'club_badge_page.dart';
+import 'club_badge_repository.dart';
 
 enum ClubDetailStatus { visitor, pending, member, leader }
 
@@ -35,12 +37,14 @@ class ClubDetailPage extends StatefulWidget {
     this.data = ClubMeetingsData.sample,
     this.repository,
     this.onJoinRequested,
+    this.badgeRepository,
   });
   final ClubMembership club;
   final ClubDetailStatus status;
   final ClubMeetingsData data;
   final MeetingRepository? repository;
   final VoidCallback? onJoinRequested;
+  final ClubBadgeRepository? badgeRepository;
   @override
   State<ClubDetailPage> createState() => _ClubDetailPageState();
 }
@@ -48,6 +52,43 @@ class ClubDetailPage extends StatefulWidget {
 class _ClubDetailPageState extends State<ClubDetailPage> {
   late ClubDetailStatus _status = widget.status;
   MeetingRepository? _repository;
+  ClubBadgeRepository? _badges;
+  Future<void> _manageBadge() async {
+    if (_status != ClubDetailStatus.leader) return;
+    final remote = _repository is ApiMeetingRepository
+        ? _repository! as ApiMeetingRepository
+        : null;
+    final badges = _badges ??=
+        widget.badgeRepository ??
+        (remote == null
+            ? LocalClubBadgeRepository(
+                groupId: widget.club.id,
+                name: widget.club.name,
+              )
+            : ApiClubBadgeRepository(remote.api, widget.club.id));
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute<bool>(
+        settings: RouteSettings(name: '/clubs/${widget.club.id}/badge'),
+        builder: (_) => ClubBadgePage(repository: badges),
+      ),
+    );
+    if (!mounted || changed != true || remote == null) return;
+    try {
+      final group = await badges.load();
+      if (mounted) {
+        setState(
+          () => remote.groups = [
+            ...remote.groups.where((g) => g['id'] != group.id),
+            group.values,
+          ],
+        );
+      }
+    } on Object {
+      if (mounted) _notice('동호회 정보를 다시 불러와 주세요.');
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -153,6 +194,15 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
+                if (_status == ClubDetailStatus.leader) ...[
+                  SiniearButton(
+                    label: '배지 이미지 관리',
+                    formTypography: true,
+                    variant: SiniearButtonVariant.secondary,
+                    onPressed: _manageBadge,
+                  ),
+                  const SizedBox(height: 24),
+                ],
                 const Text('어떤 동호회인가요?', style: SiniearTypography.formMedium),
                 const SizedBox(height: 16),
                 Text(club.description, style: SiniearTypography.formRegular),

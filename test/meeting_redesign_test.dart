@@ -132,7 +132,7 @@ void main() {
         await tester.tap(target);
         await tester.pumpAndSettle();
         await tester.pump();
-        expect(find.text('M01–M22 화면 미리보기').hitTestable(), findsNothing);
+        expect(find.text('M01–M23 화면 미리보기').hitTestable(), findsNothing);
         if (number == 9) expect(find.text('동호회 선택'), findsOneWidget);
         if (number == 10) {
           expect(find.text('가입한 동호회가 없어요'), findsOneWidget);

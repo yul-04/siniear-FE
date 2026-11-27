@@ -18,6 +18,16 @@ import 'features/profile/group_card_repository.dart';
 import 'features/profile/new_title_dialog.dart';
 import 'features/profile/interview_repository.dart';
 import 'features/profile/interview_page.dart';
+import 'features/explore/club_badge_preview.dart';
+import 'features/card_book/card_book_repository.dart';
+import 'features/card_book/card_book_page.dart';
+import 'features/card_book/received_card_page.dart';
+import 'features/card_book/card_qr_page.dart';
+import 'features/card_book/card_qr_preview.dart';
+import 'features/card_book/card_scan_page.dart';
+import 'features/card_book/share_card_selection_page.dart';
+import 'features/card_book/card_exchange_repository.dart';
+import 'features/card_book/card_exchange_page.dart';
 import 'design_system/redesign/redesign.dart';
 import 'api/api_config.dart';
 import 'api/api_client.dart';
@@ -44,9 +54,56 @@ import 'features/explore/club_selection_page.dart';
 import 'features/meetings/meeting_redesign_preview.dart';
 import 'features/meetings/my_meetings_page.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  const badgeScreen = String.fromEnvironment('BADGE_SCREEN_PREVIEW');
+  if (['M23', 'M23-1', 'M23-2'].contains(badgeScreen)) {
+    runApp(ClubBadgePreviewApp(stage: badgeScreen));
+    return;
+  }
   const profileScreen = String.fromEnvironment('PROFILE_SCREEN_PREVIEW');
+  if (profileScreen == 'Q03' || profileScreen == 'Q04') {
+    final book = LocalCardBookRepository();
+    final exchange = LocalCardExchangeRepository(
+      book: book,
+      cards: [exchangePreviewCard()],
+    );
+    final saved = profileScreen == 'Q04'
+        ? await exchange.save(exchangePreviewToken)
+        : null;
+    runApp(
+      SiniearApp(
+        showMemberHome: true,
+        cardBookRepository: book,
+        cardExchangeRepository: exchange,
+        savedExchangePreview: saved,
+      ),
+    );
+    return;
+  }
+  if (profileScreen == 'Q01' ||
+      profileScreen == 'Q02' ||
+      profileScreen == 'Q05') {
+    final profiles = LocalProfileRepository(
+      initial: ProfileData({
+        ...ProfileData.sample.values,
+        'nickname': '햇살산책',
+        'card_name_mode': 'nickname',
+        'job_title': '설비 관리',
+      }),
+    );
+    final cards = LocalPersonalCardRepository(profiles);
+    await cards.save(null, const PersonalCardSettings());
+    runApp(
+      SiniearApp(
+        showMemberHome: true,
+        profileRepository: profiles,
+        cardRepository: cards,
+        groupCardRepository: qrPreviewGroups(),
+      ),
+    );
+    return;
+  }
   if (profileScreen == 'N01' ||
       profileScreen.startsWith('N03') ||
       profileScreen == 'N05' ||
@@ -58,7 +115,10 @@ void main() {
       profileScreen == 'O01' ||
       profileScreen == '001' ||
       profileScreen == 'N09' ||
-      profileScreen == 'N09-A') {
+      profileScreen == 'N09-A' ||
+      profileScreen == 'N06' ||
+      profileScreen == 'N06-B' ||
+      profileScreen == 'N07') {
     runApp(
       SiniearApp(
         showMemberHome: true,
@@ -242,6 +302,9 @@ class SiniearApp extends StatefulWidget {
     this.cardRepository,
     this.groupCardRepository,
     this.interviewController,
+    this.cardBookRepository,
+    this.cardExchangeRepository,
+    this.savedExchangePreview,
   });
   final ApiConfig? apiConfig;
   final ApiClient? apiClient;
@@ -254,6 +317,9 @@ class SiniearApp extends StatefulWidget {
   final PersonalCardRepository? cardRepository;
   final GroupCardRepository? groupCardRepository;
   final InterviewController? interviewController;
+  final CardBookRepository? cardBookRepository;
+  final CardExchangeRepository? cardExchangeRepository;
+  final SavedCardExchange? savedExchangePreview;
   final ClubMeetingsData clubData;
   final MeetingRepository? meetingRepository;
 
@@ -278,6 +344,25 @@ class _SiniearAppState extends State<SiniearApp> {
       (_api == null
           ? LocalGroupCardRepository()
           : ApiGroupCardRepository(_api!.api));
+  late final _cardBook =
+      widget.cardBookRepository ??
+      (_api == null
+          ? (['N06', 'N06-B', 'N07'].contains(
+                  const String.fromEnvironment('PROFILE_SCREEN_PREVIEW'),
+                )
+                ? LocalCardBookRepository.preview()
+                : LocalCardBookRepository())
+          : ApiCardBookRepository(_api!.api));
+  late final _exchanges =
+      widget.cardExchangeRepository ??
+      (_api == null
+          ? LocalCardExchangeRepository(
+              book: _cardBook is LocalCardBookRepository
+                  ? _cardBook
+                  : LocalCardBookRepository(),
+              cards: [exchangePreviewCard()],
+            )
+          : ApiCardExchangeRepository(_api!.api, _cards));
   late final _interview =
       widget.interviewController ??
       InterviewController(
@@ -412,7 +497,25 @@ class _SiniearAppState extends State<SiniearApp> {
     supportedLocales: const [Locale('ko', 'KR')],
     theme: SiniearTheme.light,
     initialRoute:
-        const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N09-A'
+        const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'Q05'
+        ? '/card-choice-preview'
+        : const [
+            'Q03',
+            'Q04',
+          ].contains(const String.fromEnvironment('PROFILE_SCREEN_PREVIEW'))
+        ? '/card-confirm-preview'
+        : const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'Q02'
+        ? '/card-scan'
+        : const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'Q01'
+        ? '/card-exchange'
+        : [
+            'N06',
+            'N06-B',
+          ].contains(const String.fromEnvironment('PROFILE_SCREEN_PREVIEW'))
+        ? '/card-book'
+        : const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N07'
+        ? '/received-card-preview'
+        : const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N09-A'
         ? '/interview-start'
         : const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N09'
         ? '/profile/interview'
@@ -461,6 +564,7 @@ class _SiniearAppState extends State<SiniearApp> {
                   _api?.api.config.regionLabel ??
                   widget.initialRegion ??
                   '서울 동작구',
+              onCards: () => Navigator.pushNamed(context, '/card-book'),
               onAiProfile: () => _openInterview(context, firstVisit: true),
               onManualProfile: () => _openManualProfile(context),
               onProfile: () => _openProfile(context),
@@ -487,6 +591,54 @@ class _SiniearAppState extends State<SiniearApp> {
           )
         : ApiHomePage(repository: _api!),
     routes: {
+      '/card-choice-preview': (context) => ShareCardSelectionPage(
+        personalCards: _cards,
+        groupCards: _groupCards,
+        account: () => _exchanges.account,
+        onSelected: (choice) => Navigator.pushReplacementNamed(
+          context,
+          '/card-exchange',
+          arguments: choice.id,
+        ),
+        onCancel: () =>
+            Navigator.pushReplacementNamed(context, '/card-exchange'),
+      ),
+      '/card-confirm-preview': (_) => CardExchangePage(
+        token: exchangePreviewToken,
+        repository: _exchanges,
+        book: _cardBook,
+        initialSaved: widget.savedExchangePreview,
+      ),
+      '/card-scan': (context) => CardScanPage(
+        onScanned: (token) => Navigator.push<void>(
+          context,
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: '/card-confirm'),
+            builder: (_) => CardExchangePage(
+              token: token,
+              myCardId:
+                  (ModalRoute.of(context)?.settings.arguments
+                          as CardScanArguments?)
+                      ?.myCardId,
+              repository: _exchanges,
+              book: _cardBook,
+            ),
+          ),
+        ),
+      ),
+      '/card-exchange': (context) => CardQrPage(
+        personalCards: _cards,
+        groupCards: _groupCards,
+        exchanges: _exchanges,
+        initialCardId: ModalRoute.of(context)?.settings.arguments as String?,
+      ),
+      '/card-book': (_) => CardBookPage(
+        repository: _cardBook,
+        initialFavoritesOnly:
+            const String.fromEnvironment('PROFILE_SCREEN_PREVIEW') == 'N06-B',
+      ),
+      '/received-card-preview': (_) =>
+          ReceivedCardPage(repository: _cardBook, cardId: 'book-tree'),
       '/interview-start': (_) => InterviewPage(
         controller: _interview,
         profiles: _profiles,

@@ -1,3 +1,5 @@
+import '../card_book/card_book_navigation.dart';
+import '../card_book/card_qr_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -144,6 +146,15 @@ class _MemberHomePageState extends State<MemberHomePage> {
   Future<void> _meetings() async {
     await Navigator.pushNamed(context, '/my-meetings');
     if (mounted) await _loadMeetings();
+  }
+
+  Future<void> _book() async {
+    final routes = context.findAncestorWidgetOfExactType<MaterialApp>()?.routes;
+    if (routes?.containsKey('/card-book') ?? false) {
+      returnToCardBook(context);
+    } else {
+      _upcoming('명함첩');
+    }
   }
 
   Future<void> _profileDetails() async {
@@ -318,7 +329,7 @@ class _MemberHomePageState extends State<MemberHomePage> {
                             label: '명함 교환',
                             formTypography: true,
                             variant: SiniearButtonVariant.secondary,
-                            onPressed: () => _upcoming('명함 교환'),
+                            onPressed: () => openCardQr(context),
                           ),
                         ),
                         const SizedBox(width: 16),
@@ -327,7 +338,7 @@ class _MemberHomePageState extends State<MemberHomePage> {
                             label: '명함첩',
                             formTypography: true,
                             variant: SiniearButtonVariant.secondary,
-                            onPressed: () => _upcoming('명함첩'),
+                            onPressed: _book,
                           ),
                         ),
                       ],
@@ -397,7 +408,7 @@ class _MemberHomePageState extends State<MemberHomePage> {
                   case SiniearProfileDestination.meetings:
                     _meetings();
                   case SiniearProfileDestination.cards:
-                    _upcoming('명함첩');
+                    _book();
                   case SiniearProfileDestination.profile:
                     _profileDetails();
                 }

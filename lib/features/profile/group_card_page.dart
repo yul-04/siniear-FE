@@ -8,6 +8,7 @@ import '../meetings/meeting_draft.dart' show koreaNow;
 import 'group_card_repository.dart';
 import 'group_card_edit_page.dart';
 import 'new_title_dialog.dart';
+import '../card_book/card_qr_page.dart';
 
 /// N04/N08 share this screen; the selected group's badge determines the artwork.
 class GroupCardPage extends StatefulWidget {
@@ -501,7 +502,7 @@ class _GroupCardPageState extends State<GroupCardPage> {
                         formTypography: true,
                         variant: SiniearButtonVariant.secondary,
                         borderColor: SiniearColors.primary,
-                        onPressed: () => _upcoming('QR 공유'),
+                        onPressed: () => openCardQr(context, cardId: card.id),
                       ),
                       const SizedBox(height: 24),
                       KeyedSubtree(

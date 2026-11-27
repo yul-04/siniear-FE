@@ -20,6 +20,20 @@ AI 대화는 `PROFILE_SCREEN_PREVIEW=N09-A`(시작), `N09`(정리 결과)로 확
 [새 칭호 알림의 연결 범위](docs/new-title-notice.md)를 참고하세요.
 신규 가입은 L03 → L04 → N00-A 순서로 연결하며, 첫 방문 홈은 `flutter run --dart-define=FIRST_VISIT_PREVIEW=true`로 확인할 수 있습니다.
 
+M23 배지 관리는 `flutter run --dart-define=BADGE_SCREEN_PREVIEW=M23`로 확인하며,
+`M23-1`, `M23-2`는 선택한 이미지 미리보기와 등록 완료 상태입니다.
+[배지 관리와 API 연결 범위](docs/club-badge.md)를 참고하세요.
+
+내 QR은 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=Q01`로 확인할 수 있습니다.
+카메라 스캔은 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=Q02`로 확인할 수 있습니다.
+명함 확인·저장 완료는 `PROFILE_SCREEN_PREVIEW=Q03` / `Q04`로 미리 볼 수 있습니다.
+공유할 명함 선택은 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=Q05`로 확인할 수 있습니다.
+Q01~Q04는 기존 백엔드의 교환 제안 발급·미리보기·수락 API로 연결됩니다. 미리보기 실행은 로컬 검증용입니다.
+QR에는 서버가 발급한 교환 토큰만 담습니다. 상세 계약은 [docs/card-qr.md](docs/card-qr.md)를 참고하세요.
+
+명함첩은 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N06`, 받은 명함 상세는
+`N07`로 확인합니다. [명함첩·공개 정보·즐겨찾기 API 연결](docs/card-book.md)을 참고하세요.
+
 ## 실제 백엔드 연동
 
 2026-11-27 가이드의 주변 검색 API와 칭호 등급을 반영했습니다.

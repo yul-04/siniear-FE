@@ -5,6 +5,7 @@ import '../explore/club_meetings_data.dart';
 import '../explore/club_selection_page.dart';
 import '../explore/club_account_scope.dart';
 import '../explore/club_directory_page.dart';
+import '../explore/club_badge_preview.dart';
 import '../explore/explore_page.dart';
 import 'meeting_comments.dart';
 import 'meeting_controller.dart';
@@ -219,7 +220,7 @@ class _MeetingRedesignPreviewPageState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('M01–M22 화면 미리보기')),
+    appBar: AppBar(title: const Text('M01–M23 화면 미리보기')),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -255,6 +256,19 @@ class _MeetingRedesignPreviewPageState
             title: Text('M${number.toString().padLeft(2, '0')} · $label'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _open(number),
+          ),
+        for (final (code, label) in const [
+          ('M23', '동호회 배지 · 등록 전'),
+          ('M23-1', '동호회 배지 · 이미지 미리보기'),
+          ('M23-2', '동호회 배지 · 등록 완료'),
+        ])
+          ListTile(
+            title: Text('$code · $label'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => localBadgePreview(code)),
+            ),
           ),
       ],
     ),

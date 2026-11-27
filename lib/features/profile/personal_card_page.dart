@@ -6,6 +6,7 @@ import '../../design_system/design_system.dart';
 import '../../design_system/redesign/redesign.dart';
 import 'manual_profile_page.dart';
 import 'profile_repository.dart';
+import '../card_book/card_qr_page.dart';
 import 'personal_card_repository.dart';
 import 'card_visibility_page.dart';
 
@@ -251,10 +252,6 @@ class _PersonalCardPageState extends State<PersonalCardPage> {
     }
   }
 
-  void _upcoming(String title) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text('$title 화면을 준비하고 있어요.')));
-
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: _allowExit || (!_busy && !_dirty),
@@ -440,7 +437,10 @@ class _PersonalCardPageState extends State<PersonalCardPage> {
                           formTypography: true,
                           variant: SiniearButtonVariant.secondary,
                           borderColor: SiniearColors.primary,
-                          onPressed: () => _upcoming('QR 공유'),
+                          onPressed:
+                              _busy || _dirty || _card == null || _loadFailed
+                              ? null
+                              : () => openCardQr(context, cardId: _card!.id),
                         ),
                         if (_photoError != null)
                           TextButton(

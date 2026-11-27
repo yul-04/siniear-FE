@@ -186,7 +186,7 @@ class SiniearFavoriteButton extends StatelessWidget {
     required this.onChanged,
   });
   final bool selected;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
   @override
   Widget build(BuildContext context) => Semantics(
     toggled: selected,
@@ -194,7 +194,7 @@ class SiniearFavoriteButton extends StatelessWidget {
       tooltip: selected ? '즐겨찾기 해제' : '즐겨찾기 추가',
       constraints: const BoxConstraints.tightFor(width: 48, height: 48),
       padding: const EdgeInsets.all(12),
-      onPressed: () => onChanged(!selected),
+      onPressed: onChanged == null ? null : () => onChanged!(!selected),
       icon: SiniearRedesignSvg(
         selected
             ? SiniearRedesignIcon.favoriteOn
@@ -325,6 +325,7 @@ class SiniearPersonalCardBack extends StatelessWidget {
     this.style = SiniearPersonalCardStyle.basic,
     this.cardColor = SiniearCardColor.green,
     this.hideEmptyFields = false,
+    this.reserveJobSpace = true,
   });
   final String job;
   final String activityGoals;
@@ -332,6 +333,7 @@ class SiniearPersonalCardBack extends StatelessWidget {
   final SiniearPersonalCardStyle style;
   final SiniearCardColor cardColor;
   final bool hideEmptyFields;
+  final bool reserveJobSpace;
   @override
   Widget build(BuildContext context) {
     final centered = style == SiniearPersonalCardStyle.pattern;
@@ -374,9 +376,10 @@ class SiniearPersonalCardBack extends StatelessWidget {
             children: [
               if (!hideEmptyFields || job.isNotEmpty)
                 row('직무', job)
-              else
+              else if (reserveJobSpace)
                 const SizedBox(height: 20),
-              const SizedBox(height: 8),
+              if (!hideEmptyFields || job.isNotEmpty || reserveJobSpace)
+                const SizedBox(height: 8),
               if (!hideEmptyFields || activityGoals.isNotEmpty)
                 row('앞으로의 활동', activityGoals, lines: 2),
             ],
@@ -426,6 +429,7 @@ class SiniearGroupCard extends StatelessWidget {
     this.activityTitle = '회원',
     this.badgeImage,
     this.badge,
+    this.defaultBadge,
     this.avatarImage,
     this.avatar,
     this.showAvatar = true,
@@ -438,6 +442,7 @@ class SiniearGroupCard extends StatelessWidget {
   final String activityTitle;
   final ImageProvider? badgeImage;
   final Widget? badge;
+  final Widget? defaultBadge;
   final ImageProvider? avatarImage;
   final Widget? avatar;
   final bool showAvatar;
@@ -457,7 +462,8 @@ class SiniearGroupCard extends StatelessWidget {
         child: badge != null
             ? _registeredGroupBadge(badge!)
             : (badgeImage == null
-                  ? const SiniearRedesignSvg(SiniearRedesignIcon.clubBadge)
+                  ? defaultBadge ??
+                        const SiniearRedesignSvg(SiniearRedesignIcon.clubBadge)
                   : _registeredGroupBadge(
                       Image(
                         image: badgeImage!,
