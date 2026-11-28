@@ -22,6 +22,10 @@ flutter run -t lib/main_preview.dart --dart-define=PROFILE_PREVIEW=true
 - 저장 성공 후 N00 홈으로 이동하여 닉네임·명함 정보를 갱신한다. AI 인터뷰 화면은 이 범위에 포함하지 않는다.
 
 사진 선택은 공식 [image_picker](https://pub.dev/packages/image_picker)를 사용한다.
+프로필 사진은 선택·복구 후 긴 변 1024px 이하, 파일 512KB 이하로 조정해 전송한다.
+작은 사진은 재인코딩하지 않으며, 용량을 초과하면 비율을 유지해 축소한 PNG로 보낸다.
+동호회 배지의 공통 파일 검증은 유지하고 이 프로필용 축소는 적용하지 않는다.
+HTTP 413이면 사진 업로드 크기 제한 안내를 표시하고 프로필 저장은 진행하지 않는다.
 설치된 Android 플러그인의 최소 버전에 맞춰 앱의 최소 Android 버전은 7.0(API 24)이다.
 iOS에는 사진 보관함 설명을 추가했으며, Windows 환경에서는 iOS 빌드를 검증하지 않았다.
 

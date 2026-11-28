@@ -28,7 +28,7 @@ class BadgeImage {
 }
 
 Future<BadgeImage> readBadgeImage(XFile file) async {
-  final image = await readProfilePhoto(file);
+  final image = await readProfilePhoto(file, optimizeForUpload: false);
   return BadgeImage(image.bytes, image.contentType, file.name);
 }
 

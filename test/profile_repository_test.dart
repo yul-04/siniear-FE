@@ -27,6 +27,41 @@ http.Response response(Object data, [int status = 200]) => http.Response(
 );
 void main() {
   test(
+    'A rejected photo upload explains the size limit and never patches the profile',
+    () async {
+      final requests = <http.Request>[];
+      final api = ApiClient(
+        config,
+        client: MockClient((request) async {
+          requests.add(request);
+          return http.Response(
+            '<html>Request Entity Too Large</html>',
+            413,
+            headers: {'content-type': 'text/html'},
+          );
+        }),
+      );
+      addTearDown(api.close);
+      await expectLater(
+        ApiProfileRepository(api).save(
+          initial(),
+          ProfileDraft(
+            {},
+            photo: ProfilePhoto(Uint8List.fromList([1, 2, 3]), 'image/png'),
+          ),
+        ),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.status, 'status', 413)
+              .having((e) => e.message, 'message', contains('사진 용량')),
+        ),
+      );
+      expect(requests, hasLength(1));
+      expect(requests.single.url.path, '/api/me/profile-photos');
+      expect(requests.single.method, 'POST');
+    },
+  );
+  test(
     'Profile patch sends only changed fields with quoted version and never legal name',
     () async {
       final requests = <http.Request>[];

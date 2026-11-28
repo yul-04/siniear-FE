@@ -150,7 +150,9 @@ class ApiClient {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final error = payload is Map ? payload['error'] : null;
       throw ApiException(
-        error is Map && error['message'] is String
+        response.statusCode == 413 && fileBytes != null
+            ? '사진 용량이 서버의 업로드 제한을 넘었어요. 더 작은 사진으로 다시 선택해 주세요.'
+            : error is Map && error['message'] is String
             ? error['message'] as String
             : '서버 요청을 처리하지 못했어요. (HTTP ${response.statusCode})',
         status: response.statusCode,

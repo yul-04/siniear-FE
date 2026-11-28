@@ -1,10 +1,14 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:image_picker/image_picker.dart';
 import '../../api/api_client.dart';
 import 'profile_repository.dart';
 
-Future<ProfilePhoto> readProfilePhoto(XFile file) async {
+const profilePhotoUploadLimit = 512 * 1024;
+
+Future<ProfilePhoto> readProfilePhoto(
+  XFile file, {
+  bool optimizeForUpload = true,
+}) async {
   if (await file.length() > 5 * 1024 * 1024) {
     throw const ApiException('사진은 5MB 이하로 선택해 주세요.');
   }
@@ -21,28 +25,71 @@ Future<ProfilePhoto> readProfilePhoto(XFile file) async {
       bytes[1] == 216 &&
       bytes[2] == 255;
   if (!png && !jpeg) throw const ApiException('JPG 또는 PNG 사진을 선택해 주세요.');
-  final codec = await ui.instantiateImageCodec(Uint8List.fromList(bytes));
+  final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
   try {
-    final frame = await codec.getNextFrame();
+    final descriptor = await ui.ImageDescriptor.encoded(buffer);
     try {
-      if (frame.image.width * frame.image.height > 12000000) {
+      if (descriptor.width * descriptor.height > 12000000) {
         throw const ApiException('1200만 화소 이하의 사진을 선택해 주세요.');
       }
+      final longest = descriptor.width > descriptor.height
+          ? descriptor.width
+          : descriptor.height;
+      if (!optimizeForUpload ||
+          (longest <= 1024 && bytes.length <= profilePhotoUploadLimit)) {
+        return ProfilePhoto(bytes, png ? 'image/png' : 'image/jpeg');
+      }
+      var edge = longest < 1024 ? longest : 1024;
+      while (edge > 0) {
+        final scale = edge / longest;
+        final codec = await descriptor.instantiateCodec(
+          targetWidth: (descriptor.width * scale).round().clamp(
+            1,
+            descriptor.width,
+          ),
+          targetHeight: (descriptor.height * scale).round().clamp(
+            1,
+            descriptor.height,
+          ),
+        );
+        try {
+          final frame = await codec.getNextFrame();
+          try {
+            final data = await frame.image.toByteData(
+              format: ui.ImageByteFormat.png,
+            );
+            if (data == null) {
+              throw const ApiException('사진을 처리하지 못했어요. 다른 사진을 선택해 주세요.');
+            }
+            if (data.lengthInBytes <= profilePhotoUploadLimit) {
+              return ProfilePhoto(
+                data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+                'image/png',
+              );
+            }
+          } finally {
+            frame.image.dispose();
+          }
+        } finally {
+          codec.dispose();
+        }
+        edge = (edge * .75).floor();
+      }
+      throw const ApiException('사진 용량을 줄이지 못했어요. 다른 사진을 선택해 주세요.');
     } finally {
-      frame.image.dispose();
+      descriptor.dispose();
     }
   } finally {
-    codec.dispose();
+    buffer.dispose();
   }
-  return ProfilePhoto(bytes, png ? 'image/png' : 'image/jpeg');
 }
 
 Future<ProfilePhoto?> pickProfilePhoto() async {
   final file = await ImagePicker().pickImage(
     source: ImageSource.gallery,
-    maxWidth: 3000,
-    maxHeight: 3000,
-    imageQuality: 90,
+    maxWidth: 1024,
+    maxHeight: 1024,
+    imageQuality: 80,
     requestFullMetadata: false,
   );
   return file == null ? null : readProfilePhoto(file);
