@@ -10,12 +10,10 @@ class LoginPage extends StatelessWidget {
     required this.onLogin,
     this.isLoading = false,
     this.error,
-    this.onPreview,
   });
   final VoidCallback? onLogin;
   final bool isLoading;
   final String? error;
-  final VoidCallback? onPreview;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -26,20 +24,16 @@ class LoginPage extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
             children: [
-              GestureDetector(
-                onLongPress: onPreview,
-                behavior: HitTestBehavior.opaque,
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      '신이어 · 우리 동네 이웃과 함께',
-                      style: SiniearTypography.formRegular,
-                    ),
-                    SizedBox(height: 8),
-                    Text('로그인', style: SiniearTypography.formTitle),
-                  ],
-                ),
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '신이어 · 우리 동네 이웃과 함께',
+                    style: SiniearTypography.formRegular,
+                  ),
+                  SizedBox(height: 8),
+                  Text('로그인', style: SiniearTypography.formTitle),
+                ],
               ),
               const SizedBox(height: 24),
               const SiniearSurface(

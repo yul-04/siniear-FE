@@ -15,7 +15,7 @@ import 'package:siniear_fe/features/meetings/meeting_detail_page.dart';
 import 'package:siniear_fe/features/meetings/meeting_data.dart';
 import 'package:siniear_fe/features/meetings/meeting_draft.dart';
 import 'package:siniear_fe/features/meetings/meeting_repository.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/app.dart';
 
 final fixedNow = DateTime(2030, 1, 10, 9);
 MeetingDraft validDraft({

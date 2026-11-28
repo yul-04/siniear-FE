@@ -19,7 +19,7 @@ import 'package:siniear_fe/features/profile/group_card_repository.dart';
 import 'package:siniear_fe/features/profile/profile_page.dart';
 import 'package:siniear_fe/features/profile/personal_card_page.dart';
 import 'package:siniear_fe/features/home/member_home_page.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/app.dart';
 
 class DelayedTitles extends LocalGroupCardRepository {
   DelayedTitles() : super(cards: LocalGroupCardRepository.preview().cards);
@@ -59,9 +59,7 @@ void main() {
       (t) async {
         screen(t);
         final repo = LocalGroupCardRepository.preview();
-        await t.pumpWidget(
-          SiniearApp(showMemberHome: true, groupCardRepository: repo),
-        );
+        await t.pumpWidget(SiniearApp(groupCardRepository: repo));
         await t.pumpAndSettle();
         Navigator.of(t.element(find.byType(MemberHomePage))).push<void>(
           MaterialPageRoute<void>(
@@ -91,10 +89,7 @@ void main() {
     (t) async {
       screen(t);
       await t.pumpWidget(
-        SiniearApp(
-          showMemberHome: true,
-          groupCardRepository: LocalGroupCardRepository.preview(),
-        ),
+        SiniearApp(groupCardRepository: LocalGroupCardRepository.preview()),
       );
       await t.pumpAndSettle();
       await t.tap(find.text('내 프로필'));
@@ -246,10 +241,7 @@ void main() {
     (t) async {
       screen(t);
       await t.pumpWidget(
-        SiniearApp(
-          showMemberHome: true,
-          groupCardRepository: LocalGroupCardRepository.preview(),
-        ),
+        SiniearApp(groupCardRepository: LocalGroupCardRepository.preview()),
       );
       await t.pumpAndSettle();
       await t.tap(find.text('내 프로필'));

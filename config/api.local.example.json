@@ -1,5 +1,4 @@
 {
-  "USE_API": "true",
   "API_ORIGIN": "https://YOUR_BACKEND_HOST",
   "API_REGION_CODE": "11110",
   "API_REGION_LABEL": "서울 종로구",

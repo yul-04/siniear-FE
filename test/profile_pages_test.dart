@@ -12,7 +12,7 @@ import 'package:siniear_fe/features/profile/profile_page.dart';
 import 'package:siniear_fe/features/profile/manual_profile_page.dart';
 import 'package:siniear_fe/features/profile/profile_repository.dart';
 import 'package:siniear_fe/features/home/member_home_page.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/app.dart';
 
 ProfileData fixture() => ProfileData({
   ...ProfileData.sample.values,
@@ -192,7 +192,6 @@ void main() {
       final repo = Profiles();
       await t.pumpWidget(
         SiniearApp(
-          showMemberHome: true,
           profileRepository: repo,
           onProfileSaved: (value) => saved = value,
         ),

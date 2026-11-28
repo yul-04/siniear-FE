@@ -4,7 +4,7 @@ N00-A의 **직접 작성하기**에서 열린다. Figma `401:2762` 기준으로 
 미리보기는 다음 명령으로 실행하며 로컬 저장소만 사용한다.
 
 ```powershell
-flutter run --dart-define=PROFILE_PREVIEW=true
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_PREVIEW=true
 ```
 
 실제 서버 연결 실행은 기존 `config/api.local.json` 설정을 사용한다.

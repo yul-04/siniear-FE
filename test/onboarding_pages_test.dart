@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:siniear_fe/api/api_client.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/app.dart';
 import 'package:siniear_fe/api/api_config.dart';
 import 'package:siniear_fe/design_system/design_system.dart';
 import 'package:siniear_fe/features/auth/activity_region.dart';

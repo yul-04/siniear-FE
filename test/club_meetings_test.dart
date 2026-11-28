@@ -12,8 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:siniear_fe/design_system/design_system.dart';
 import 'package:siniear_fe/features/explore/club_meetings_data.dart';
 import 'package:siniear_fe/features/explore/explore_page.dart';
-import 'package:siniear_fe/features/home/home_page.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/features/home/member_home_page.dart';
+import 'package:siniear_fe/app.dart';
 
 void main() {
   setUpAll(() async {
@@ -156,9 +156,9 @@ void main() {
       );
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(MemberHomePage), findsOneWidget);
       expect(
-        Navigator.of(tester.element(find.byType(HomePage))).canPop(),
+        Navigator.of(tester.element(find.byType(MemberHomePage))).canPop(),
         isFalse,
       );
     },
@@ -466,7 +466,7 @@ void main() {
       expect(find.text('함께 그리는 수채화'), findsNothing);
       await tester.tap(find.text('홈'));
       await tester.pumpAndSettle();
-      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(MemberHomePage), findsOneWidget);
     },
   );
 

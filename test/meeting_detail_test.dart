@@ -12,7 +12,7 @@ import 'package:siniear_fe/features/meetings/meeting_repository.dart';
 import 'package:siniear_fe/features/meetings/meeting_controller.dart';
 import 'package:siniear_fe/features/meetings/meeting_detail_page.dart';
 import 'package:siniear_fe/features/meetings/meeting_registration_panel.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/app.dart';
 
 class ControlledMeetingRepository extends InMemoryMeetingRepository {
   Completer<MeetingSnapshot> registration = Completer();
@@ -313,11 +313,13 @@ void main() {
   );
 
   testWidgets(
-    'Home and Explore share registration state across repeated detail visits',
+    'Explore preserves registration state across repeated detail visits from current home',
     (tester) async {
       screen(tester, size: const Size(400, 1040));
       final repo = InMemoryMeetingRepository();
       await tester.pumpWidget(SiniearApp(meetingRepository: repo));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('모임 찾기'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('아침 공원 산책'));
       await tester.pumpAndSettle();
@@ -325,8 +327,6 @@ void main() {
       await tester.tap(find.text('참가 신청'));
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('모임 찾기'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('아침 공원 산책'));
       await tester.pumpAndSettle();

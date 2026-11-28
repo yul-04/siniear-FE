@@ -11,7 +11,7 @@ import 'package:siniear_fe/design_system/design_system.dart';
 import 'package:siniear_fe/design_system/redesign/redesign.dart';
 import 'package:siniear_fe/features/profile/profile_repository.dart';
 import 'package:siniear_fe/features/profile/manual_profile_page.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/app.dart';
 
 class TestProfileRepository extends LocalProfileRepository {
   TestProfileRepository({super.initial});

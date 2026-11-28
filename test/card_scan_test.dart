@@ -11,7 +11,7 @@ import 'package:siniear_fe/design_system/design_system.dart';
 import 'package:siniear_fe/features/card_book/card_scan_page.dart';
 import 'package:siniear_fe/features/card_book/card_qr_page.dart';
 import 'package:siniear_fe/features/card_book/card_qr_preview.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/app.dart';
 import 'card_qr_test.dart' as fixtures;
 
 const id = 'opaque-exchange-token.example-signature';
@@ -253,7 +253,6 @@ void main() {
     fixtures.screen(t);
     await t.pumpWidget(
       SiniearApp(
-        showMemberHome: true,
         cardRepository: await fixtures.personal(),
         groupCardRepository: qrPreviewGroups(),
       ),

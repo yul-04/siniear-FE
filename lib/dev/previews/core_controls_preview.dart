@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 
-import 'design_system.dart';
+import '../../design_system/design_system.dart';
+import '../../design_system/redesign/redesign.dart';
 
 /// Temporary entry point for reviewing shared widgets before feature screens.
-class DesignSystemPreviewPage extends StatefulWidget {
-  const DesignSystemPreviewPage({super.key});
+class CoreControlsPreviewPage extends StatefulWidget {
+  const CoreControlsPreviewPage({super.key});
 
   @override
-  State<DesignSystemPreviewPage> createState() =>
-      _DesignSystemPreviewPageState();
+  State<CoreControlsPreviewPage> createState() =>
+      _CoreControlsPreviewPageState();
 }
 
-class _DesignSystemPreviewPageState extends State<DesignSystemPreviewPage> {
-  SiniearDestination _destination = SiniearDestination.home;
+class _CoreControlsPreviewPageState extends State<CoreControlsPreviewPage> {
+  SiniearProfileDestination _destination = SiniearProfileDestination.home;
   final _formKey = GlobalKey<FormState>();
 
   @override
@@ -106,10 +107,9 @@ class _DesignSystemPreviewPageState extends State<DesignSystemPreviewPage> {
       heightFactor: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: SiniearBottomNavigation(
-          selectedDestination: _destination,
-          onDestinationSelected: (value) =>
-              setState(() => _destination = value),
+        child: SiniearProfileNavigation(
+          selected: _destination,
+          onSelected: (value) => setState(() => _destination = value),
         ),
       ),
     ),

@@ -1,6 +1,5 @@
 export 'theme.dart';
 export 'tokens.dart';
-export 'widgets/siniear_bottom_navigation.dart';
 export 'widgets/siniear_button.dart';
 export 'widgets/siniear_text_field.dart';
 export 'widgets/siniear_meeting_card.dart';

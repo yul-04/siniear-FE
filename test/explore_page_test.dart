@@ -10,8 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:siniear_fe/design_system/design_system.dart';
 import 'package:siniear_fe/features/explore/explore_data.dart';
 import 'package:siniear_fe/features/explore/explore_page.dart';
-import 'package:siniear_fe/features/home/home_page.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/features/home/member_home_page.dart';
+import 'package:siniear_fe/app.dart';
 import 'package:siniear_fe/features/meetings/meeting_detail_page.dart';
 import 'package:siniear_fe/features/meetings/meeting_create_page.dart';
 import 'package:siniear_fe/features/meetings/my_meetings_page.dart';
@@ -183,7 +183,7 @@ void main() {
       screen(tester);
       await tester.pumpWidget(const SiniearApp());
       await tester.pumpAndSettle();
-      for (final label in ['모임 찾기', '더보기', '모임']) {
+      for (final label in ['모임 찾기', '모임']) {
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
         if (label == '모임') {
@@ -194,10 +194,10 @@ void main() {
         expect(find.byType(ExplorePage), findsOneWidget);
         await tester.tap(find.text('홈'));
         await tester.pumpAndSettle();
-        expect(find.byType(HomePage), findsOneWidget);
+        expect(find.byType(MemberHomePage), findsOneWidget);
         expect(find.byType(ExplorePage), findsNothing);
         expect(
-          Navigator.of(tester.element(find.byType(HomePage))).canPop(),
+          Navigator.of(tester.element(find.byType(MemberHomePage))).canPop(),
           isFalse,
         );
       }
@@ -205,7 +205,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(MemberHomePage), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

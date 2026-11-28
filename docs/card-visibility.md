@@ -3,7 +3,7 @@
 2026-11-27 Figma `144:738` 기준이다. N03의 **공개 설정**에서 열린다.
 
 ```powershell
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N05
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N05
 ```
 
 미리보기는 로컬 프로필과 메모리 명함 저장소를 사용한다. 저장 후 N03으로 돌아온다.

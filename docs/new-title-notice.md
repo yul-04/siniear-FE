@@ -5,7 +5,7 @@ Figma `356:2359` 기준이며 `NewTitleDialog`로 구현한다. 기본 크기는
 정적 이미지나 새 의존성은 필요하지 않다. 작은 화면과 글꼴 확대에서는 내용이 스크롤된다.
 
 ```powershell
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=O01
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=O01
 ```
 
 `001`도 같은 미리보기로 인식한다. 로그인·서버 호출 없이 걷기 동호회의 `프로참석러` 예시를

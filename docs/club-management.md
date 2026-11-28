@@ -49,13 +49,13 @@ M35의 일정 카드는 상세로 이동한다. 일정 전체 취소는 기존 �
 ## 로그인 없는 미리보기
 
 ```powershell
-flutter run --dart-define=MEETINGS_PREVIEW=true --dart-define=USE_API=false
+flutter run -t lib/main_preview.dart --dart-define=MEETINGS_PREVIEW=true
 ```
 
 목록에서 M24–M36과 B 화면을 선택한다. 특정 화면만 열려면:
 
 ```powershell
-flutter run --dart-define=CLUB_SCREEN_PREVIEW=M24
+flutter run -t lib/main_preview.dart --dart-define=CLUB_SCREEN_PREVIEW=M24
 ```
 
 `M24`를 `M25-B`, `M30`, `M35` 등으로 바꾸면 된다. 명시적인 로컬 저장소만 사용하므로

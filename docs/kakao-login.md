@@ -7,15 +7,16 @@
 ## 먼저 화면만 보기
 
 ```powershell
-flutter run --dart-define=USE_API=false
+flutter run -t lib/main_preview.dart
 ```
 
-기본 디버그 실행의 로그인 화면 상단 **신이어 · 우리 동네 이웃과 함께** 문구를 길게 누르면 로컬 디자인 화면으로 이동한다.
+로그인 없는 화면 검토는 별도 개발 진입점 `lib/main_preview.dart`에서 실행한다.
+실제 로그인 화면에는 미리보기로 이동하는 숨겨진 동작이 없다.
 이 모드는 로컬 예시 데이터만 사용하고 서버 계정으로 로그인한 것으로 처리하지 않는다.
 M01~M22 검토 목록은 다음 명령으로 확인한다(M17 제외).
 
 ```powershell
-flutter run --dart-define=MEETINGS_PREVIEW=true
+flutter run -t lib/main_preview.dart --dart-define=MEETINGS_PREVIEW=true
 ```
 
 ## Android 로그인 연결
@@ -95,7 +96,7 @@ flutter run --dart-define=DEV_AUTH=true --dart-define=DEV_ACCOUNT=member --dart-
 이미 저장된 로그인 상태와 무관하게 L02 디자인만 보려면 다음을 사용한다. 미리보기의 로그인 버튼은 비활성이다.
 
 ```powershell
-flutter run --dart-define=LOGIN_PREVIEW=true
+flutter run -t lib/main_preview.dart --dart-define=LOGIN_PREVIEW=true
 ```
 
 ## L03·L04 첫 가입 화면
@@ -110,8 +111,8 @@ flutter run --dart-define=LOGIN_PREVIEW=true
 로그인 없이 각 화면을 검토하려면 다음으로 실행한다. 이 모드는 서버에 저장하지 않는다.
 
 ```powershell
-flutter run --dart-define=ONBOARDING_PREVIEW=3
-flutter run --dart-define=ONBOARDING_PREVIEW=4
+flutter run -t lib/main_preview.dart --dart-define=ONBOARDING_PREVIEW=3
+flutter run -t lib/main_preview.dart --dart-define=ONBOARDING_PREVIEW=4
 ```
 
 ## N00-A 첫 방문 홈
@@ -127,5 +128,5 @@ flutter run --dart-define=ONBOARDING_PREVIEW=4
 N00-A만 바로 확인하려면 다음으로 실행한다.
 
 ```powershell
-flutter run --dart-define=FIRST_VISIT_PREVIEW=true
+flutter run -t lib/main_preview.dart --dart-define=FIRST_VISIT_PREVIEW=true
 ```

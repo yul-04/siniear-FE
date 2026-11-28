@@ -259,7 +259,7 @@ void main() {
         ClubMembershipStatus.pending,
       );
       expect(repo.joinedClubs.approvedClubs.last.role, ClubRole.member);
-      expect(repo.ownedClubs.managedClubs.map((g) => g.id), ['owner']);
+      expect(repo.joinedClubs.managedClubs.map((g) => g.id), ['owner']);
     },
   );
   testWidgets(

@@ -47,7 +47,6 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
   final Set<String> _createdIds = {};
   List<Map<String, dynamic>> groups = [];
   List<MeetingDetail> meetings = [];
-  List<MeetingDetail> recommendations = [];
   Future<void>? _refreshing;
   bool _disposed = false;
   void _changed() {
@@ -103,10 +102,6 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
             description: value['description'] as String,
           ),
     ],
-    meetings: const [],
-  );
-  ClubMeetingsData get ownedClubs => ClubMeetingsData(
-    memberships: joinedClubs.managedClubs,
     meetings: const [],
   );
   @override
@@ -195,27 +190,6 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
     _changed();
   }
 
-  Future<void> refreshHome() async {
-    await refresh();
-    final payload = await api.request(
-      'GET',
-      'seniors/$currentUserId/meeting-recommendations',
-      query: {'limit': '10'},
-    );
-    recommendations = (payload['items'] as List)
-        .map((row) => decodeMeeting(Map<String, dynamic>.from(row as Map)))
-        .toList();
-    for (final meeting in recommendations) {
-      _save(meeting);
-    }
-    _changed();
-  }
-
-  List<MeetingDetail> get myMeetings => [
-    for (final row in _registrations.values)
-      if (row['status'] == 'confirmed' && _cache[row['meeting_id']] != null)
-        _cache[row['meeting_id']]!.meeting,
-  ];
   @override
   MeetingSnapshot read(MeetingDetail meeting) =>
       _cache[meeting.id] ??

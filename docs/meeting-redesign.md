@@ -28,7 +28,7 @@ Figma `02 · 새로운 신이어 — 프로필과 명함` 페이지 기준, M17�
 ## 미리보기
 
 ```powershell
-flutter run --dart-define=MEETINGS_PREVIEW=true --dart-define=USE_API=false
+flutter run -t lib/main_preview.dart --dart-define=MEETINGS_PREVIEW=true
 ```
 
 각 화면을 직접 열 수 있는 로컬 데모 목록이다. M17은 목록에 없다.

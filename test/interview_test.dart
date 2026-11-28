@@ -16,7 +16,7 @@ import 'package:siniear_fe/features/profile/interview_page.dart';
 import 'package:siniear_fe/features/profile/interview_review_page.dart';
 import 'package:siniear_fe/features/profile/profile_repository.dart';
 import 'package:siniear_fe/features/profile/personal_card_repository.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/app.dart';
 
 Map<String, dynamic> state(int version, {bool ready = false}) => {
   'id': 'interview',
@@ -335,7 +335,7 @@ void main() {
     'N01 opens the real interview flow and later resumes the accepted turn',
     (t) async {
       screen(t);
-      await t.pumpWidget(const SiniearApp(showMemberHome: true));
+      await t.pumpWidget(const SiniearApp());
       await t.pumpAndSettle();
       await t.tap(find.text('내 프로필'));
       await t.pumpAndSettle();

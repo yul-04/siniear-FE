@@ -9,7 +9,7 @@ import 'package:siniear_fe/design_system/design_system.dart';
 import 'package:siniear_fe/design_system/redesign/redesign.dart';
 import 'package:siniear_fe/features/home/first_visit_home_page.dart';
 import 'package:siniear_fe/features/meetings/my_meetings_page.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/app.dart';
 
 void main() {
   setUpAll(() async {

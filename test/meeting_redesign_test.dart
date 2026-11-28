@@ -227,7 +227,6 @@ void main() {
       await tester.tap(find.widgetWithText(OutlinedButton, label));
       await tester.pumpAndSettle();
       expect(find.byType(SiniearProfileNavigation), findsOneWidget);
-      expect(find.byType(SiniearBottomNavigation), findsNothing);
       expect(find.text('명함첩'), findsOneWidget);
       expect(find.text('내 프로필'), findsOneWidget);
     }

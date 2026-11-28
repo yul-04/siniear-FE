@@ -5,8 +5,8 @@
 프로필 초안을 표시한다. 기존 프로필의 비공개 내용을 대화 결과로 채워 넣지 않는다.
 
 ```powershell
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N09-A
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N09
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N09-A
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N09
 ```
 
 위 실행은 서버·로그인 없이 로컬 예시다. N09에는 Figma의 대화와 정리 결과 예시를 표시한다.

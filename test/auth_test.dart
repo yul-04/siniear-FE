@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:siniear_fe/api/api_client.dart';
@@ -332,7 +331,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
   testWidgets(
-    'Login gate exposes debug preview while login configuration is missing',
+    'Login gate keeps authentication required when configuration is missing',
     (tester) async {
       final auth = AuthController(
         config: base,
@@ -344,12 +343,6 @@ void main() {
           controller: auth,
           loginConfigured: false,
           signedInBuilder: (_) => const SizedBox(),
-          previewBuilder: (_) => const MaterialApp(
-            locale: Locale('ko', 'KR'),
-            supportedLocales: [Locale('ko', 'KR')],
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            home: Text('미리보기 화면'),
-          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -359,7 +352,8 @@ void main() {
       );
       await tester.longPress(find.text('신이어 · 우리 동네 이웃과 함께'));
       await tester.pumpAndSettle();
-      expect(find.text('미리보기 화면'), findsOneWidget);
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(auth.status, AuthStatus.signedOut);
     },
   );
 }

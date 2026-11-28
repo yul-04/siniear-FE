@@ -18,7 +18,7 @@ import 'package:siniear_fe/features/card_book/card_book_page.dart';
 import 'package:siniear_fe/features/card_book/received_card_page.dart';
 import 'package:siniear_fe/features/card_book/received_card_view.dart';
 import 'package:siniear_fe/features/profile/profile_page.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/app.dart';
 
 const config = ApiConfig(
   origin: 'https://example.test',
@@ -433,9 +433,7 @@ void main() {
     (t) async {
       screen(t);
       final repo = LocalCardBookRepository.preview();
-      await t.pumpWidget(
-        SiniearApp(showMemberHome: true, cardBookRepository: repo),
-      );
+      await t.pumpWidget(SiniearApp(cardBookRepository: repo));
       await t.pumpAndSettle();
       await t.tap(
         find.descendant(

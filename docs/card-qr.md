@@ -5,11 +5,11 @@
 서비스 로그인 토큰과 교환 토큰은 별개다.
 
 ```powershell
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=Q01
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=Q02
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=Q03
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=Q04
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=Q05
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=Q01
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=Q02
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=Q03
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=Q04
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=Q05
 ```
 
 미리보기는 명시적인 LocalCardExchangeRepository를 사용하며 서버 교환을 생성하지 않는다.

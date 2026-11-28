@@ -6,9 +6,9 @@ assets/icons/redesign/search.svg(24×24)다. 명함은 352×200, 캐릭터는 48
 즐겨찾기 아이콘은 24px/터치 영역 48px다. 좁은 화면에서는 명함 전체가 비례 축소된다.
 
 ```powershell
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N06
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N06-B
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N07
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N06
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N06-B
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N07
 ```
 
 미리보기는 Figma의 나무그늘/느린걸음 합성 데이터를 사용하며 실제 교환 기록을 만들지 않는다.

@@ -13,23 +13,17 @@ class AuthGate extends StatefulWidget {
     required this.controller,
     required this.loginConfigured,
     required this.signedInBuilder,
-    this.previewBuilder,
   });
   final AuthController controller;
   final bool loginConfigured;
   final Widget Function(ApiClient) signedInBuilder;
-  final WidgetBuilder? previewBuilder;
   @override
   State<AuthGate> createState() => _AuthGateState();
 }
 
 class _AuthGateState extends State<AuthGate> {
   ApiClient? _appClient;
-  bool _preview = false;
-  Future<void> _logout() async {
-    await widget.controller.logout();
-    if (mounted) setState(() => _preview = false);
-  }
+  Future<void> _logout() => widget.controller.logout();
 
   @override
   void initState() {
@@ -48,12 +42,6 @@ class _AuthGateState extends State<AuthGate> {
     listenable: widget.controller,
     builder: (context, _) {
       final auth = widget.controller;
-      if (_preview) {
-        return SessionScope(
-          onLogout: _logout,
-          child: widget.previewBuilder!(context),
-        );
-      }
       if (auth.status == AuthStatus.ready) {
         _appClient ??= ApiClient(
           auth.config,
@@ -81,9 +69,6 @@ class _AuthGateState extends State<AuthGate> {
                 error:
                     auth.error ??
                     (widget.loginConfigured ? null : '카카오 로그인 연결을 준비하고 있어요.'),
-                onPreview: widget.previewBuilder == null
-                    ? null
-                    : () => setState(() => _preview = true),
               )
             : auth.status == AuthStatus.profileRequired
             ? OnboardingFlow(

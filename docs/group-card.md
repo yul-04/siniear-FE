@@ -4,8 +4,8 @@
 선택한 동호회의 등록 배지 유무에 따라 기본 배지 또는 등록 이미지를 표시한다.
 
 ```powershell
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N04
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N08
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N04
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N08
 ```
 
 미리보기는 로그인·서버 요청 없이 공작소(배지 없음)와 걷기 동호회(배지 있음) 예시를 사용한다.
@@ -44,8 +44,8 @@ Figma `193:1745`, `197:1793`을 `GroupCardEditPage` 하나로 구현한다. N04/
 동호회를 그대로 편집한다. 기본 배지와 등록 배지 이외의 화면 구조는 동일하다.
 
 ```powershell
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N10
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N12
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N10
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N12
 ```
 
 - 가입일과 가입 연차는 읽기 전용이며, 해당 membership의 받은 칭호에서 대표 칭호 하나를 선택한다.
@@ -65,7 +65,7 @@ Figma `192:1664`를 `ProfileAppearancePage`로 구현했다. N02 프로필 수�
 **캐릭터·사진 선택**을 누르면 열린다.
 
 ```powershell
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N11
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N11
 ```
 
 기본 캐릭터 또는 갤러리 사진을 선택해 **이 모습 사용하기**를 누르면 프로필 초안에 반영한다.

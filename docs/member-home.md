@@ -5,7 +5,7 @@ N00은 작성 후의 홈이다. 일반 실행과 카카오 로그인 후에는 N
 새 가입자는 N00-A → N02-A → 저장 성공 시 N00으로 이동한다.
 
 ```powershell
-flutter run --dart-define=HOME_PREVIEW=true
+flutter run -t lib/main_preview.dart --dart-define=HOME_PREVIEW=true
 ```
 
 위 옵션은 로그인과 서버 요청 없이 예시 프로필·내일의 참가 확정 모임을 표시한다.
@@ -28,8 +28,8 @@ flutter run --dart-define=HOME_PREVIEW=true
 
 Noto Sans KR 화면 글꼴과 기존 헤더·버튼·내비게이션·명함·다음 모임 컴포넌트를 재사용한다.
 최대 너비 400px, 좌우 여백 24px이며 시스템 상태 표시줄은 SafeArea로 처리한다.
-기존 홈 로컬 시나리오는 `SiniearApp` 기본 생성자 설정으로 유지하고,
-실제 진입점과 N00 미리보기에서 `showMemberHome: true`로 새 홈을 선택한다.
+`SiniearApp`의 기본 홈은 N00이다. 이전 홈과 구형 내비게이션은 제거했다.
+N00-A는 신규 가입 후 프로필 작성 안내에 사용하며, 로컬 예시 데이터는 개발 진입점에서 주입한다.
 
 `test/member_home_test.dart`는 화면 배치, 원본 이미지 크기, 다음 일정 선택 규칙,
 개별 조회 실패·재시도, 프로필 저장 후 홈 전환, 작은 화면과 큰 글꼴을 검증한다.

@@ -6,9 +6,9 @@ ClubBadgePage 한 화면이 등록 전 → 이미지 미리보기 → 등록 완
 카탈로그에도 세 상태를 추가했다.
 
 ```powershell
-flutter run --dart-define=BADGE_SCREEN_PREVIEW=M23
-flutter run --dart-define=BADGE_SCREEN_PREVIEW=M23-1
-flutter run --dart-define=BADGE_SCREEN_PREVIEW=M23-2
+flutter run -t lib/main_preview.dart --dart-define=BADGE_SCREEN_PREVIEW=M23
+flutter run -t lib/main_preview.dart --dart-define=BADGE_SCREEN_PREVIEW=M23-1
+flutter run -t lib/main_preview.dart --dart-define=BADGE_SCREEN_PREVIEW=M23-2
 ```
 
 직접 미리보기는 로그인·서버 요청 없이 Figma 예시를 사용한다. 돌아가기는 동호회 상세로

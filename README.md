@@ -2,36 +2,37 @@
 
 Figma 디자인의 공통 테마와 위젯을 적용한 Flutter 프로젝트입니다.
 로그인 후 홈은 Figma의 `N00 · 홈`입니다. [N00 구현 및 연결 범위](docs/member-home.md)를 참고하세요.
-로그인 없이 N00을 보려면 `flutter run --dart-define=HOME_PREVIEW=true`로 실행합니다.
-공통 디자인 미리보기는 `/design-system` 경로로 유지합니다.
-내 프로필 N01과 수정 N02는 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N01`로 확인할 수 있습니다.
+로그인 없이 N00을 보려면 `flutter run -t lib/main_preview.dart --dart-define=HOME_PREVIEW=true`로 실행합니다.
+공통 입력창·버튼은 `flutter run -t lib/main_preview.dart --dart-define=CORE_CONTROLS_PREVIEW=true`로 확인합니다.
+실제 앱과 개발용 미리보기의 구분은 [개발 실행 안내](docs/development.md)를 참고하세요.
+내 프로필 N01과 수정 N02는 `flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N01`로 확인할 수 있습니다.
 [프로필 화면과 API 연결 범위](docs/profile-pages.md)를 참고하세요.
 AI 대화는 `PROFILE_SCREEN_PREVIEW=N09-A`(시작), `N09`(정리 결과)로 확인합니다.
 [대화 재개·인터뷰 API·저장 동작](docs/ai-profile.md)을 참고하세요.
-개인 명함 N03-A~C는 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N03-A`로 확인하며,
+개인 명함 N03-A~C는 `flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N03-A`로 확인하며,
 [명함 저장과 디자인 코드 대응](docs/personal-card.md)을 참고하세요.
-명함 공개 정보 N05는 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N05`로 확인할 수 있습니다.
+명함 공개 정보 N05는 `flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N05`로 확인할 수 있습니다.
 [공개 항목과 저장 동작](docs/card-visibility.md)을 참고하세요.
-모임 소속 명함은 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N04`로 확인하며,
+모임 소속 명함은 `flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N04`로 확인하며,
 `N08`을 지정하면 등록 배지 예시로 열립니다. [모임 소속 명함 연결 범위](docs/group-card.md)를 참고하세요.
 모임 명함 꾸미기는 `PROFILE_SCREEN_PREVIEW=N10`(기본 배지) 또는 `N12`(등록 배지),
 사진·캐릭터 선택은 `N11`로 확인할 수 있습니다. N11 선택은 돌아온 프로필 수정 화면에서 저장합니다.
-새 칭호 알림 팝업은 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=O01`로 확인합니다.
+새 칭호 알림 팝업은 `flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=O01`로 확인합니다.
 [새 칭호 알림의 연결 범위](docs/new-title-notice.md)를 참고하세요.
-신규 가입은 L03 → L04 → N00-A 순서로 연결하며, 첫 방문 홈은 `flutter run --dart-define=FIRST_VISIT_PREVIEW=true`로 확인할 수 있습니다.
+신규 가입은 L03 → L04 → N00-A 순서로 연결하며, 첫 방문 홈은 `flutter run -t lib/main_preview.dart --dart-define=FIRST_VISIT_PREVIEW=true`로 확인할 수 있습니다.
 
-M23 배지 관리는 `flutter run --dart-define=BADGE_SCREEN_PREVIEW=M23`로 확인하며,
+M23 배지 관리는 `flutter run -t lib/main_preview.dart --dart-define=BADGE_SCREEN_PREVIEW=M23`로 확인하며,
 `M23-1`, `M23-2`는 선택한 이미지 미리보기와 등록 완료 상태입니다.
 [배지 관리와 API 연결 범위](docs/club-badge.md)를 참고하세요.
 
-내 QR은 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=Q01`로 확인할 수 있습니다.
-카메라 스캔은 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=Q02`로 확인할 수 있습니다.
+내 QR은 `flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=Q01`로 확인할 수 있습니다.
+카메라 스캔은 `flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=Q02`로 확인할 수 있습니다.
 명함 확인·저장 완료는 `PROFILE_SCREEN_PREVIEW=Q03` / `Q04`로 미리 볼 수 있습니다.
-공유할 명함 선택은 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=Q05`로 확인할 수 있습니다.
+공유할 명함 선택은 `flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=Q05`로 확인할 수 있습니다.
 Q01~Q04는 기존 백엔드의 교환 제안 발급·미리보기·수락 API로 연결됩니다. 미리보기 실행은 로컬 검증용입니다.
 QR에는 서버가 발급한 교환 토큰만 담습니다. 상세 계약은 [docs/card-qr.md](docs/card-qr.md)를 참고하세요.
 
-명함첩은 `flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N06`, 받은 명함 상세는
+명함첩은 `flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N06`, 받은 명함 상세는
 `N07`로 확인합니다. [명함첩·공개 정보·즐겨찾기 API 연결](docs/card-book.md)을 참고하세요.
 
 ## 실제 백엔드 연동
@@ -40,7 +41,7 @@ QR에는 서버가 발급한 교환 토큰만 담습니다. 상세 계약은 [do
 [검색·칭호 연동 범위와 제외 항목](docs/api-search-integration.md)을 참고하세요.
 
 기본 `flutter run`은 카카오 로그인부터 시작합니다. [로그인 연결 설정](docs/kakao-login.md)을 먼저 확인하세요.
-디버그 로그인 화면의 상단 소개 문구를 길게 누르거나 `--dart-define=USE_API=false`로 로그인 없이 로컬 화면을 확인할 수 있습니다.
+로그인 없이 로컬 화면을 확인하려면 `flutter run -t lib/main_preview.dart`로 실행합니다.
 홈 프로필·다음 참가 일정, 번개모임 탐색·검색·상세·작성, 동호회 일정 탐색·승인된 회원 작성,
 내 참가 일정·신청·개별 취소를 서버 데이터에 연결했습니다.
 목록을 아래로 당겨 새로고침할 수 있습니다. 로딩·빈 목록·연결 오류를 구분하고,
@@ -94,8 +95,8 @@ GET은 커서를 따라 모든 페이지를 읽고, 시각은 UTC 응답을 한�
 Figma 예시 데이터로 실행하려면 아래 옵션을 사용합니다. 아래 화면별 설명의 고정 예시 데이터는 이 모드 기준입니다.
 
 ```powershell
-flutter run --dart-define=USE_API=false
-flutter run --dart-define=USE_API=false --dart-define=DEMO_CLUB_LEADER=true
+flutter run -t lib/main_preview.dart
+flutter run -t lib/main_preview.dart --dart-define=DEMO_CLUB_LEADER=true
 ```
 
 ### 연동 검증
@@ -183,7 +184,7 @@ API 요청에는 앱의 모임장 전용 검사를 적용하지 않고 서버가
 모임장 예시 계정으로 실행하려면 아래 명령을 사용한 뒤 홈에서 모임 찾기 → 동호회로 이동합니다.
 
 ```sh
-flutter run --dart-define=USE_API=false --dart-define=DEMO_CLUB_LEADER=true
+flutter run -t lib/main_preview.dart --dart-define=DEMO_CLUB_LEADER=true
 ```
 
 이 옵션은 `ClubMeetingsData.leaderSample`을 넣는 개발용 미리보기입니다.
@@ -214,7 +215,7 @@ flutter run --dart-define=USE_API=false --dart-define=DEMO_CLUB_LEADER=true
 실제 HTTP·인증·서버 저장은 아직 연결하지 않았으므로 실제 참가 신청이나 댓글 게시가 수행되지는 않습니다.
 API 연결 시 등록 성공(POST 200/201), 취소 성공(DELETE 204) 결과를 반영해야 합니다.
 고정된 Figma 날짜는 미리보기이며 실제 시작 여부는 API의 참가 가능 상태를 사용해야 합니다.
-`/meeting` 경로는 기본 산책 모임의 상세 미리보기를 엽니다.
+모임 상세 미리보기는 개발 진입점의 `MEETINGS_PREVIEW=true` 목록에서 선택합니다.
 
 ## 번개모임 작성 (06)
 
@@ -270,6 +271,7 @@ flutter test --dart-define=CAPTURE_DESIGN_PREVIEW=true
 
 ```dart
 import 'package:siniear_fe/design_system/design_system.dart';
+import 'package:siniear_fe/design_system/redesign/redesign.dart';
 
 SiniearButton(label: '확인', onPressed: save);
 SiniearButton(
@@ -283,9 +285,9 @@ SiniearTextField(
   controller: controller,
   validator: validateName,
 );
-SiniearBottomNavigation(
-  selectedDestination: SiniearDestination.home,
-  onDestinationSelected: selectDestination,
+SiniearProfileNavigation(
+  selected: SiniearProfileDestination.home,
+  onSelected: selectDestination,
 );
 ```
 
@@ -294,7 +296,7 @@ SiniearBottomNavigation(
 버튼은 `onPressed: null`로 비활성화하며, `isLoading: true` 동안 중복 입력을 막습니다.
 작성 폼 버튼은 `formTypography: true`로 Noto Sans KR를 사용합니다.
 내비게이션의 선택 상태와 화면 전환은 호출 화면에서 관리합니다.
-미리보기에서는 선택 상태만 변경하며 실제 기능 화면은 후속 구현 대상입니다.
+컴포넌트 미리보기에서는 선택 상태만 변경하며 실제 앱에서는 각 기능 화면으로 이동합니다.
 
 ## Figma 기준
 
@@ -328,7 +330,7 @@ Figma 노드: 버튼 `3:31`, `3:33`, 입력창 `22:158`,
 [Figma 17](https://www.figma.com/design/04kcBVydKhMUh9O0s2cP7p/?node-id=53-395).
 
 가입 승인된 회원의 동호회 탭에서 `＋ 동호회 모임 만들기`를 눌러 실행합니다.
-`flutter run --dart-define=USE_API=false --dart-define=DEMO_CLUB_LEADER=true`로 모임장 예시를 볼 수 있습니다.
+`flutter run -t lib/main_preview.dart --dart-define=DEMO_CLUB_LEADER=true`로 모임장 예시를 볼 수 있습니다.
 `/clubs/select`는 승인된 운영 동호회만 표시하며, 운영하는 동호회가 없으면
 16-1 안내에서 번개모임을 만들 수 있습니다. 동호회 찾아보기(18)는 준비 안내로 연결합니다.
 `/clubs/create`는 arguments에 동호회 ID를 받습니다.
@@ -347,14 +349,14 @@ Figma 노드: 버튼 `3:31`, `3:33`, 입력창 `22:158`,
 # 새 디자인 컴포넌트 (Figma 02 페이지)
 
 프로필·명함·새 내비게이션 공통 부품은 [컴포넌트와 이전 코드 정리 기준](docs/redesign-components.md)을 참고한다.
-미리보기는 `flutter run --dart-define=REDESIGN_PREVIEW=true --dart-define=USE_API=false`로 실행한다.
+미리보기는 `flutter run -t lib/main_preview.dart --dart-define=REDESIGN_PREVIEW=true`로 실행한다.
 
 ## 모임 화면 개편 (M01–M22, M17 제외)
 
 [화면별 변경 및 API 연결 범위](docs/meeting-redesign.md)를 참고하세요.
-`flutter run --dart-define=MEETINGS_PREVIEW=true --dart-define=USE_API=false`로 각 화면을 직접 확인할 수 있습니다.
+`flutter run -t lib/main_preview.dart --dart-define=MEETINGS_PREVIEW=true`로 각 화면을 직접 확인할 수 있습니다.
 
 ## 첫 프로필 직접 작성
 
 N00-A의 `직접 작성하기`에서 N02-A로 이동합니다. [저장 계약과 사진 선택 안내](docs/manual-profile.md)를 참고하세요.
-`flutter run --dart-define=PROFILE_PREVIEW=true`로 로컬 미리보기를 실행할 수 있습니다.
+`flutter run -t lib/main_preview.dart --dart-define=PROFILE_PREVIEW=true`로 로컬 미리보기를 실행할 수 있습니다.

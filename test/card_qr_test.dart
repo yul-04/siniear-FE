@@ -14,7 +14,7 @@ import 'package:siniear_fe/features/card_book/card_qr_preview.dart';
 import 'package:siniear_fe/features/profile/profile_repository.dart';
 import 'package:siniear_fe/features/profile/personal_card_repository.dart';
 import 'package:siniear_fe/features/profile/group_card_repository.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/app.dart';
 
 Future<LocalPersonalCardRepository> personal() async {
   final repo = LocalPersonalCardRepository(
@@ -277,7 +277,6 @@ void main() {
     screen(t);
     await t.pumpWidget(
       SiniearApp(
-        showMemberHome: true,
         cardRepository: await personal(),
         groupCardRepository: LocalGroupCardRepository.preview(),
       ),

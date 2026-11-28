@@ -4,9 +4,9 @@
 세 화면은 같은 `PersonalCardPage`에서 기본형·패턴형·그라데이션형을 선택한다.
 
 ```powershell
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N03-A
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N03-B
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N03-C
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N03-A
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N03-B
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N03-C
 ```
 
 위 옵션은 로그인·서버 요청 없이 예시 프로필과 메모리 명함 저장소를 사용한다.

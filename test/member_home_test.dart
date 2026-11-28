@@ -15,7 +15,7 @@ import 'package:siniear_fe/features/meetings/meeting_repository.dart';
 import 'package:siniear_fe/features/meetings/my_meetings_page.dart';
 import 'package:siniear_fe/features/profile/profile_repository.dart';
 import 'package:siniear_fe/features/profile/manual_profile_page.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/app.dart';
 
 final _now = DateTime(2026, 11, 11, 12);
 ProfileData profile() => ProfileData({

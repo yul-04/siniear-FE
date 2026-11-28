@@ -3,7 +3,7 @@
 2026-11-26 Figma `144:560`, `144:627` 기준이다.
 
 ```powershell
-flutter run --dart-define=PROFILE_SCREEN_PREVIEW=N01
+flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N01
 ```
 
 로그인과 서버 요청 없이 N01을 열고, **프로필 수정**을 누르면 N02로 이동한다.
