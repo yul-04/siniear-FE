@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../design_system/design_system.dart';
 import '../../design_system/redesign/redesign.dart';
+import '../settings/settings_page.dart';
 
 /// N00-A: welcome home shown immediately after the initial profile is saved.
 class FirstVisitHomePage extends StatelessWidget {
@@ -64,7 +65,7 @@ class FirstVisitHomePage extends StatelessWidget {
                 title: '신이어',
                 formTypography: true,
                 settingsTop: 24,
-                onSettings: onSettings ?? () => _upcoming(context, '설정'),
+                onSettings: onSettings ?? () => openSettings(context),
               ),
               const SizedBox(height: 24),
               SiniearSurface(

@@ -12,6 +12,7 @@ import '../meetings/meeting_data.dart';
 import '../meetings/meeting_draft.dart';
 import '../meetings/meeting_detail_page.dart';
 import '../meetings/meeting_repository.dart';
+import '../settings/settings_page.dart';
 
 /// The next confirmed meeting. All timestamps here are Korean wall-clock time,
 /// as provided by the existing meeting repository.
@@ -269,7 +270,7 @@ class _MemberHomePageState extends State<MemberHomePage> {
                       title: '신이어',
                       formTypography: true,
                       settingsTop: 32,
-                      onSettings: () => _upcoming('설정'),
+                      onSettings: () => openSettings(context),
                     ),
                     const SizedBox(height: 24),
                     _heading('나의 두 번째 명함', '나의 소개', _profileDetails),

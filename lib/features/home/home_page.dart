@@ -7,6 +7,7 @@ import '../../design_system/redesign/redesign.dart';
 import 'home_data.dart';
 import '../meetings/meeting_detail_page.dart';
 import '../meetings/meeting_adapters.dart';
+import '../settings/settings_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({
@@ -67,7 +68,7 @@ class HomePage extends StatelessWidget {
                 SiniearPageHeader(
                   contextLabel: '신이어  ·  ${data.region}',
                   title: '반가워요, ${data.nickname}님',
-                  onSettings: () => _showUpcoming(context, '설정'),
+                  onSettings: () => openSettings(context),
                 ),
                 const SizedBox(height: 24),
                 _TodayAppointment(

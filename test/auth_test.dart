@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -8,6 +9,10 @@ import 'package:siniear_fe/api/api_client.dart';
 import 'package:siniear_fe/api/api_config.dart';
 import 'package:siniear_fe/features/auth/auth_controller.dart';
 import 'package:siniear_fe/features/auth/auth_gate.dart';
+import 'package:siniear_fe/features/home/first_visit_home_page.dart';
+import 'package:siniear_fe/features/settings/settings_page.dart';
+import 'package:siniear_fe/features/auth/login_page.dart';
+import 'package:siniear_fe/design_system/design_system.dart';
 
 class MemoryStore implements SessionStore {
   String? value;
@@ -233,6 +238,98 @@ void main() {
     expect(auth.status, AuthStatus.signedOut);
     expect(auth.error, isNull);
     expect(requests, 0);
+  });
+  for (final offline in [false, true]) {
+    test(
+      'Logout revokes session and clears stored identity, offline=$offline',
+      () async {
+        final store = MemoryStore();
+        var logoutCalls = 0;
+        final auth = controller(store, (r) async {
+          if (r.url.path.endsWith('/auth/kakao')) return response(pair);
+          if (r.url.path.endsWith('/users/me')) return response(me);
+          if (r.url.path.endsWith('/auth/logout')) {
+            logoutCalls++;
+            expect(r.method, 'POST');
+            expect(jsonDecode(r.body), {'refresh_token': 'server-refresh'});
+            expect(r.headers['Authorization'], 'Bearer server-access');
+            if (offline) throw http.ClientException('offline');
+            return http.Response('', 204);
+          }
+          return response(profile);
+        });
+        await auth.login();
+        expect(auth.status, AuthStatus.ready);
+        await auth.logout();
+        expect(logoutCalls, 1);
+        expect(auth.status, AuthStatus.signedOut);
+        expect(auth.config.token, isEmpty);
+        expect(auth.config.userId, isEmpty);
+        expect(auth.config.seniorId, isEmpty);
+        expect(store.value, isNull);
+        expect(auth.busy, isFalse);
+        expect(auth.error, isNull);
+      },
+    );
+  }
+  testWidgets('Home settings logs out once and removes signed-in routes', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(400, 1040);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final store = MemoryStore()..value = jsonEncode(pair);
+    final pending = Completer<http.Response>();
+    var logoutCalls = 0;
+    late AuthController auth;
+    final api = ApiClient(
+      base,
+      configProvider: () => auth.config,
+      client: MockClient((r) async {
+        if (r.url.path.endsWith('/users/me')) return response(me);
+        if (r.url.path.endsWith('/auth/logout')) {
+          logoutCalls++;
+          return pending.future;
+        }
+        return response(profile);
+      }),
+    );
+    auth = AuthController(
+      config: base,
+      store: store,
+      kakaoSignIn: () async => 'unused',
+      api: api,
+    );
+    await t.pumpWidget(
+      AuthGate(
+        controller: auth,
+        loginConfigured: true,
+        signedInBuilder: (_) => MaterialApp(
+          theme: SiniearTheme.light,
+          home: const FirstVisitHomePage(nickname: '회원', region: '서울 동작구'),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('설정'));
+    await t.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    await t.tap(find.text('로그아웃'));
+    await t.pump();
+    expect(
+      t.widget<OutlinedButton>(find.byType(OutlinedButton).last).onPressed,
+      isNull,
+    );
+    await auth.logout();
+    expect(logoutCalls, 1);
+    pending.complete(http.Response('', 204));
+    await t.pumpAndSettle();
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.byType(SettingsPage), findsNothing);
+    expect(find.byType(FirstVisitHomePage), findsNothing);
+    expect(store.value, isNull);
+    expect(t.takeException(), isNull);
   });
   testWidgets(
     'Login gate exposes debug preview while login configuration is missing',

@@ -5,6 +5,7 @@ import '../../design_system/design_system.dart';
 import 'auth_controller.dart';
 import 'login_page.dart';
 import 'onboarding_pages.dart';
+import 'session_scope.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({
@@ -25,6 +26,11 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   ApiClient? _appClient;
   bool _preview = false;
+  Future<void> _logout() async {
+    await widget.controller.logout();
+    if (mounted) setState(() => _preview = false);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -42,7 +48,12 @@ class _AuthGateState extends State<AuthGate> {
     listenable: widget.controller,
     builder: (context, _) {
       final auth = widget.controller;
-      if (_preview) return widget.previewBuilder!(context);
+      if (_preview) {
+        return SessionScope(
+          onLogout: _logout,
+          child: widget.previewBuilder!(context),
+        );
+      }
       if (auth.status == AuthStatus.ready) {
         _appClient ??= ApiClient(
           auth.config,
@@ -50,7 +61,10 @@ class _AuthGateState extends State<AuthGate> {
           onUnauthorized: auth.refresh,
           onAuthenticationRejected: auth.clearSession,
         );
-        return widget.signedInBuilder(_appClient!);
+        return SessionScope(
+          onLogout: _logout,
+          child: widget.signedInBuilder(_appClient!),
+        );
       }
       // The signed-in app owns and closes this client when its subtree unmounts.
       _appClient = null;

@@ -134,12 +134,18 @@ class AuthController extends ChangeNotifier {
     _changed();
     try {
       final kakaoToken = await kakaoSignIn();
+      if (kDebugMode) {
+        debugPrint('[KakaoLogin] SDK succeeded; requesting backend session');
+      }
       final data = await _api.request(
         'POST',
         'auth/kakao',
         authenticated: false,
         body: {'access_token': kakaoToken},
       );
+      if (kDebugMode) {
+        debugPrint('[KakaoLogin] Backend token exchange succeeded');
+      }
       _config = _config.copyWith(
         userId: _string(data, 'user_id'),
         seniorId: '',
@@ -272,6 +278,40 @@ class AuthController extends ChangeNotifier {
       await store.clear();
     } finally {
       _changed();
+    }
+  }
+
+  Future<void> logout() async {
+    if (busy) return;
+    busy = true;
+    error = null;
+    _changed();
+    try {
+      final refreshToken = _refreshToken;
+      if (refreshToken != null && _config.token.isNotEmpty) {
+        try {
+          await _api.request(
+            'POST',
+            'auth/logout',
+            body: {'refresh_token': refreshToken},
+            retryAuthentication: false,
+          );
+        } on Object {
+          // Offline or expired sessions must still be removable on this device.
+          if (kDebugMode) {
+            debugPrint(
+              '[Logout] Server revocation not confirmed; clearing local session',
+            );
+          }
+        }
+      }
+    } finally {
+      try {
+        await clearSession();
+      } finally {
+        busy = false;
+        _changed();
+      }
     }
   }
 
