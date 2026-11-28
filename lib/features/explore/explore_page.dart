@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../design_system/design_system.dart';
 import 'explore_data.dart';
+import 'meeting_explore_controls.dart';
 import 'club_meetings_data.dart';
 import 'club_account_scope.dart';
 import 'club_selection_page.dart';
@@ -140,13 +140,18 @@ class _ExplorePageState extends State<ExplorePage> {
           : MyMeetingsPage(repository: _repository!),
     ),
   );
-  void _searchClubs() => Navigator.push(
-    context,
-    MaterialPageRoute<void>(
-      builder: (_) =>
-          ClubDirectoryPage(data: _clubData, repository: _repository),
-    ),
-  );
+  Future<void> _searchClubs() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ClubDirectoryPage(data: _clubData, repository: _repository),
+      ),
+    );
+    if (!mounted) return;
+    await widget.onRefresh?.call();
+    if (mounted) setState(() {});
+  }
 
   void _reset() => setState(() {
     _searchController.clear();
@@ -205,9 +210,7 @@ class _ExplorePageState extends State<ExplorePage> {
 
   @override
   Widget build(BuildContext context) {
-    final sectionGap = _tab == ExploreTab.clubs && _clubData.canCreateMeeting
-        ? 16.0
-        : 24.0;
+    const sectionGap = 24.0;
     final created = _repository!.createdMeetings
         .where((_) => !_repository!.isRemote)
         .where((snapshot) => snapshot.meeting.clubId == null)
@@ -274,59 +277,19 @@ class _ExplorePageState extends State<ExplorePage> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
                 children: [
-                  if (_tab == ExploreTab.clubs)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _repository!.isRemote
-                              ? '서버에 등록된 동호회 일정'
-                              : '가입한 동호회 회원들과 함께',
-                          style: SiniearTypography.formRegular,
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                '모임 탐색',
-                                style: SiniearTypography.formTitle,
-                              ),
-                            ),
-                            OutlinedButton(
-                              onPressed: _myMeetings,
-                              style: OutlinedButton.styleFrom(
-                                textStyle: SiniearTypography.formRegular,
-                                minimumSize: const Size(112, 40),
-                                shape: const RoundedRectangleBorder(
-                                  borderRadius: SiniearRadii.field,
-                                ),
-                              ),
-                              child: const Text('내 모임'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    )
-                  else
-                    SiniearPageHeader(
-                      contextLabel: '우리 동네에서 함께해요',
-                      title: '모임 탐색',
-                      onSettings: () => _showUpcoming('설정'),
-                      titleAction: OutlinedButton(
-                        onPressed: _myMeetings,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(112, 40),
-                          textStyle: SiniearTypography.formRegular,
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: SiniearRadii.field,
-                          ),
-                        ),
-                        child: const Text('내 모임'),
-                      ),
-                    ),
+                  MeetingExploreHeader(
+                    contextLabel: _tab == ExploreTab.clubs
+                        ? '가입한 동호회 회원들과 함께'
+                        : '우리 동네에서 함께해요',
+                    onMyMeetings: _myMeetings,
+                  ),
                   SizedBox(height: sectionGap),
-                  _MeetingTabs(selected: _tab, onSelected: _selectTab),
+                  MeetingExploreTabs(
+                    clubsSelected: _tab == ExploreTab.clubs,
+                    onSelected: (clubs) => _selectTab(
+                      clubs ? ExploreTab.clubs : ExploreTab.lightning,
+                    ),
+                  ),
                   SizedBox(height: sectionGap),
                   if (_tab == ExploreTab.clubs &&
                       _repository is ApiMeetingRepository)
@@ -371,7 +334,7 @@ class _ExplorePageState extends State<ExplorePage> {
                           SiniearChoiceButton(
                             label: interest.label,
                             selected: interest == _interest,
-                            textStyle: SiniearTypography.medium,
+                            textStyle: SiniearTypography.formMedium,
                             onPressed: () {
                               if (_repository!.isRemote) {
                                 _showUpcoming('관심사 필터');
@@ -383,7 +346,8 @@ class _ExplorePageState extends State<ExplorePage> {
                       ],
                     ),
                     const SizedBox(height: 24),
-                    _SearchField(
+                    MeetingExploreSearch(
+                      hint: '어떤 모임을 찾으세요?',
                       controller: _searchController,
                       onChanged: (_) => setState(() {}),
                       onClear: () => setState(_searchController.clear),
@@ -410,7 +374,7 @@ class _ExplorePageState extends State<ExplorePage> {
                           onTap: () => _showMeeting(results[index]),
                         ),
                       ],
-                    const SizedBox(height: 40),
+                    const SizedBox(height: 24),
                     SiniearButton(
                       label: '＋ 번개모임 만들기',
                       formTypography: true,
@@ -435,103 +399,6 @@ class _ExplorePageState extends State<ExplorePage> {
       ),
     );
   }
-}
-
-class _MeetingTabs extends StatelessWidget {
-  const _MeetingTabs({required this.selected, required this.onSelected});
-  final ExploreTab selected;
-  final ValueChanged<ExploreTab> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final lightning = SiniearChoiceButton(
-      label: '번개모임',
-      selected: selected == ExploreTab.lightning,
-      formTypography: true,
-      onPressed: () => onSelected(ExploreTab.lightning),
-    );
-    final clubs = SiniearChoiceButton(
-      label: '동호회',
-      selected: selected == ExploreTab.clubs,
-      formTypography: true,
-      onPressed: () => onSelected(ExploreTab.clubs),
-    );
-    if (MediaQuery.textScalerOf(context).scale(24) > 32) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [lightning, const SizedBox(height: 16), clubs],
-      );
-    }
-    return Row(
-      children: [
-        Expanded(child: lightning),
-        const SizedBox(width: 16),
-        Expanded(child: clubs),
-      ],
-    );
-  }
-}
-
-class _SearchField extends StatelessWidget {
-  const _SearchField({
-    required this.controller,
-    required this.onChanged,
-    required this.onClear,
-  });
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    onChanged: onChanged,
-    style: SiniearTypography.regular,
-    textInputAction: TextInputAction.search,
-    onSubmitted: (_) => FocusScope.of(context).unfocus(),
-    decoration: InputDecoration(
-      hintText: '어떤 모임을 찾으세요?',
-      hintStyle: SiniearTypography.regular.copyWith(
-        color: SiniearColors.navInactive,
-      ),
-      filled: true,
-      fillColor: SiniearColors.soft,
-      contentPadding: const EdgeInsets.fromLTRB(0, 16, 16, 16),
-      constraints: const BoxConstraints(minHeight: 56),
-      prefixIconConstraints: const BoxConstraints(minWidth: 56, minHeight: 56),
-      prefixIcon: SizedBox(
-        width: 56,
-        height: 56,
-        child: Center(
-          child: SvgPicture.asset(
-            'assets/icons/explore_search.svg',
-            width: 24,
-            height: 24,
-            excludeFromSemantics: true,
-          ),
-        ),
-      ),
-      suffixIcon: controller.text.isEmpty
-          ? null
-          : IconButton(
-              tooltip: '검색어 지우기',
-              onPressed: onClear,
-              icon: const Icon(Icons.close),
-            ),
-      border: const OutlineInputBorder(
-        borderRadius: SiniearRadii.control,
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: const OutlineInputBorder(
-        borderRadius: SiniearRadii.control,
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: const OutlineInputBorder(
-        borderRadius: SiniearRadii.control,
-        borderSide: BorderSide(color: SiniearColors.primary, width: 2),
-      ),
-    ),
-  );
 }
 
 class _ResultsHeading extends StatelessWidget {

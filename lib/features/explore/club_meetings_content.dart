@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../design_system/design_system.dart';
 import 'club_meetings_data.dart';
+import 'meeting_explore_controls.dart';
 import 'club_detail_page.dart';
 import '../meetings/meeting_detail_page.dart';
 import '../meetings/meeting_repository.dart';
@@ -52,7 +53,7 @@ class ClubMeetingsContent extends StatelessWidget {
     final clubs = data.approvedClubs;
     final meetings = data.meetingsFor(selectedClubId);
     final clubsById = {for (final club in clubs) club.id: club};
-    final spacing = data.managedClubs.isNotEmpty ? 16.0 : 24.0;
+    const spacing = 24.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -63,9 +64,7 @@ class ClubMeetingsContent extends StatelessWidget {
               SiniearChoiceButton(
                 label: '전체',
                 selected: selectedClubId == null,
-                textStyle: data.managedClubs.isNotEmpty
-                    ? SiniearTypography.formRegular
-                    : SiniearTypography.formMedium,
+                textStyle: SiniearTypography.formMedium,
                 onPressed: () => onClubSelected(null),
               ),
               for (final club in clubs)
@@ -74,9 +73,7 @@ class ClubMeetingsContent extends StatelessWidget {
                   label: club.filterLabel,
                   selected: selectedClubId == club.id,
                   minWidth: 128,
-                  textStyle: data.managedClubs.isNotEmpty
-                      ? SiniearTypography.formRegular
-                      : SiniearTypography.formMedium,
+                  textStyle: SiniearTypography.formMedium,
                   onPressed: () => onClubSelected(club.id),
                 ),
             ],
@@ -113,7 +110,7 @@ class ClubMeetingsContent extends StatelessWidget {
             ),
           ],
         if (data.canCreateMeeting) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
           SiniearButton(
             label: '＋ 동호회 모임 만들기',
             formTypography: true,
@@ -178,16 +175,6 @@ class ClubSearchButton extends StatelessWidget {
   const ClubSearchButton({super.key, required this.onPressed});
   final VoidCallback onPressed;
   @override
-  Widget build(BuildContext context) => OutlinedButton(
-    onPressed: onPressed,
-    style: OutlinedButton.styleFrom(
-      minimumSize: const Size(0, 56),
-      padding: const EdgeInsets.all(16),
-      alignment: Alignment.centerLeft,
-      foregroundColor: SiniearColors.navInactive,
-      textStyle: SiniearTypography.formRegular,
-      shape: const RoundedRectangleBorder(borderRadius: SiniearRadii.field),
-    ),
-    child: const Text('다른 동호회 이름이나 관심사 검색'),
-  );
+  Widget build(BuildContext context) =>
+      MeetingExploreSearch(hint: '다른 동호회 이름이나 관심사 검색', onOpen: onPressed);
 }

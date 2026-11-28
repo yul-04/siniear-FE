@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide SearchController;
 import '../design_system/design_system.dart';
 import '../features/explore/explore_data.dart';
+import '../features/explore/meeting_explore_controls.dart';
 import '../features/explore/club_detail_page.dart';
 import '../features/explore/club_management_page.dart';
 import '../features/explore/club_management_repository.dart';
@@ -111,10 +112,7 @@ class _ApiSearchPageState extends State<ApiSearchPage> {
         if (!mounted || account != ApiSearchRepository(repo.api).account) {
           return;
         }
-        repo.groups = [
-          ...repo.groups.where((g) => g['id'] != data['id']),
-          data,
-        ];
+        repo.cacheGroup(data);
         final status = switch (data['my_membership_status']) {
           'owner' => ClubDetailStatus.leader,
           'member' => ClubDetailStatus.member,
@@ -199,48 +197,41 @@ class _ApiSearchPageState extends State<ApiSearchPage> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
                 children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: () => Navigator.maybePop(context),
-                      child: const Text('‹  이전 화면으로 돌아가기'),
-                    ),
-                  ),
-                  Text(
-                    groups ? '동호회 검색' : '모임 탐색',
-                    style: SiniearTypography.formTitle,
-                  ),
-                  const SizedBox(height: 24),
-                  Wrap(
-                    spacing: 16,
-                    runSpacing: 8,
-                    children: [
-                      for (final kind in SearchKind.values)
-                        SiniearChoiceButton(
-                          label: kind == SearchKind.groups ? '동호회' : '번개모임',
-                          selected: state.kind == kind,
-                          formTypography: true,
-                          onPressed: () {
-                            if (kind != state.kind) state.change(kind: kind);
-                          },
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
                   if (groups) ...[
-                    SiniearButton(
-                      label: '가입 동호회 모임 보기',
-                      formTypography: true,
-                      variant: SiniearButtonVariant.secondary,
-                      onPressed: () => Navigator.push(
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => Navigator.maybePop(context),
+                        child: const Text('‹  이전 화면으로 돌아가기'),
+                      ),
+                    ),
+                    const Text('동호회 검색', style: SiniearTypography.formTitle),
+                  ] else
+                    MeetingExploreHeader(
+                      onMyMeetings: () => Navigator.push(
                         context,
                         MaterialPageRoute<void>(
-                          builder: (_) => ApiExplorePage(
-                            repository: widget.repository,
-                            tab: ExploreTab.clubs,
-                          ),
+                          builder: (_) =>
+                              ApiMyMeetingsPage(repository: widget.repository),
                         ),
                       ),
+                    ),
+                  const SizedBox(height: 24),
+                  if (!groups) ...[
+                    MeetingExploreTabs(
+                      clubsSelected: false,
+                      onSelected: (clubs) {
+                        if (!clubs) return;
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => ApiExplorePage(
+                              repository: widget.repository,
+                              tab: ExploreTab.clubs,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     const SizedBox(height: 24),
                   ],
@@ -265,35 +256,27 @@ class _ApiSearchPageState extends State<ApiSearchPage> {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  TextField(
+                  MeetingExploreSearch(
                     controller: _text,
                     maxLength: 100,
-                    textInputAction: TextInputAction.search,
-                    style: SiniearTypography.formRegular,
+                    hint: groups ? '동호회 이름이나 관심사 검색' : '모임 이름이나 지역 검색',
                     onChanged: (value) =>
                         state.change(keyword: value, debounce: true),
                     onSubmitted: (value) => state.change(keyword: value),
-                    decoration: InputDecoration(
-                      counterText: '',
-                      hintText: groups ? '동호회 이름이나 관심사 검색' : '모임 이름이나 지역 검색',
-                      suffixIcon: IconButton(
-                        tooltip: '검색어 지우기',
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _text.clear();
-                          state.change(keyword: '');
-                        },
-                      ),
-                    ),
+                    onClear: () {
+                      _text.clear();
+                      state.change(keyword: '');
+                    },
                   ),
                   const SizedBox(height: 24),
                   if (state.page != null) ...[
-                    if (state.page!.regions.isNotEmpty)
+                    if (state.page!.regions.isNotEmpty) ...[
                       Text(
                         '${state.page!.regions.first['name']} 주변',
                         style: SiniearTypography.formRegular,
                       ),
-                    const SizedBox(height: 8),
+                      const SizedBox(height: 8),
+                    ],
                     Text(
                       '검색 결과 ${state.page!.totalCount}개',
                       style: SiniearTypography.formMedium,
@@ -396,7 +379,13 @@ class _ApiSearchPageState extends State<ApiSearchPage> {
           ),
         ),
       ),
-      bottomNavigationBar: MeetingNavigation(repository: widget.repository),
+      bottomNavigationBar: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: MeetingNavigation(repository: widget.repository),
+        ),
+      ),
     );
   }
 }

@@ -181,7 +181,7 @@ void main() {
         }
         final avatar = find.descendant(
           of: find.byType(SiniearPersonalCardFront).first,
-          matching: find.byType(Image),
+          matching: find.byKey(const ValueKey('card-default-avatar')),
         );
         expect(t.getSize(avatar), const Size(48, 48));
         expect(t.takeException(), isNull);

@@ -101,7 +101,13 @@ void main() {
         if (saved) {
           expect(find.text('명함을 저장했어요'), findsOneWidget);
           expect(
-            t.getSize(find.byType(SiniearRedesignSvg)),
+            t.getSize(
+              find.byWidgetPredicate(
+                (w) =>
+                    w is SiniearRedesignSvg &&
+                    w.icon == SiniearRedesignIcon.savedCheck,
+              ),
+            ),
             const Size(64, 64),
           );
         } else {

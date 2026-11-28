@@ -178,13 +178,15 @@ void main() {
         const Size(352, 176),
       );
       expect(t.getTopLeft(find.byType(SiniearProfileNavigation)).dy, 952);
-      expect(find.byType(SvgPicture), findsNWidgets(6));
+      expect(find.byType(SvgPicture), findsNWidgets(7));
       for (final e in find.byType(SiniearRedesignSvg).evaluate()) {
-        expect(t.getSize(find.byWidget(e.widget)), const Size(24, 24));
+        final icon = (e.widget as SiniearRedesignSvg).icon;
+        expect(
+          t.getSize(find.byWidget(e.widget)),
+          Size(icon.width, icon.height),
+        );
       }
-      final avatar = find.byWidgetPredicate(
-        (w) => w is Image && w.image is AssetImage,
-      );
+      final avatar = find.byKey(const ValueKey('card-default-avatar'));
       expect(t.getSize(avatar), const Size(48, 48));
       expect(t.takeException(), isNull);
       if (const bool.fromEnvironment('CAPTURE_DESIGN_PREVIEW')) {

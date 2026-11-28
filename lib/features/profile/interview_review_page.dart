@@ -31,7 +31,6 @@ class _InterviewReviewPageState extends State<InterviewReviewPage> {
     'strengths': '강점',
     'can_share': '나눌 수 있는 것',
     'want_to_learn': '배우고 싶은 것',
-    'disposition': '성향',
     'intro': '소개 문장',
   };
   static const lists = {
@@ -272,12 +271,23 @@ class _InterviewReviewPageState extends State<InterviewReviewPage> {
             child: ListView(
               padding: const EdgeInsets.all(24),
               children: [
-                TextButton(
-                  onPressed: _working
-                      ? null
-                      : () => Navigator.maybePop(context),
-                  child: const Text('‹  대화로 돌아가기'),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: _working
+                        ? null
+                        : () => Navigator.maybePop(context),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 24),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      foregroundColor: SiniearColors.text,
+                      textStyle: SiniearTypography.formRegular,
+                    ),
+                    child: const Text('‹  대화로 돌아가기'),
+                  ),
                 ),
+                const SizedBox(height: 8),
                 const Text('정리한 프로필 확인', style: SiniearTypography.formTitle),
                 const SizedBox(height: 16),
                 const Text(

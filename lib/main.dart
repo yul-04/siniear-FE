@@ -547,7 +547,7 @@ class _SiniearAppState extends State<SiniearApp> {
       Widget scoped() => MeetingRepositoryScope(
         repository: _meetings,
         child: ClubAccountScope(
-          data: _api?.ownedClubs ?? widget.clubData,
+          data: _api?.joinedClubs ?? widget.clubData,
           child: child!,
         ),
       );

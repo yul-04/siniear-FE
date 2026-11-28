@@ -67,7 +67,7 @@ void main() {
       expect(find.byType(TextField), findsNothing);
       expect(find.byTooltip('설정'), findsNothing);
       expect(find.text('＋ 번개모임 만들기'), findsNothing);
-      expect(find.byType(SvgPicture), findsNWidgets(4));
+      expect(find.byType(SvgPicture), findsNWidgets(5));
       for (final icon in find.byType(SvgPicture).evaluate()) {
         expect(tester.getSize(find.byWidget(icon.widget)), const Size(24, 24));
       }
@@ -326,13 +326,13 @@ void main() {
       expect(find.byType(SiniearMeetingCard), findsNWidgets(2));
       expect(
         tester.getTopLeft(find.widgetWithText(FilledButton, '＋ 동호회 모임 만들기')).dy,
-        776,
+        816,
       );
       expect(
         tester.getSize(find.widgetWithText(FilledButton, '＋ 동호회 모임 만들기')),
         const Size(352, 56),
       );
-      expect(find.byType(SvgPicture), findsNWidgets(4));
+      expect(find.byType(SvgPicture), findsNWidgets(5));
       expect(tester.takeException(), isNull);
       if (const bool.fromEnvironment('CAPTURE_DESIGN_PREVIEW')) {
         await tester.runAsync(() async {

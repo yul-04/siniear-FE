@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -191,7 +190,10 @@ void main() {
           1288,
         );
         expect(find.text('명함에 표시 중'), findsOneWidget);
-        expect(t.getSize(find.byType(SvgPicture)), const Size(56, 56));
+        expect(
+          t.getSize(find.byKey(const ValueKey('card-default-avatar'))),
+          const Size(48, 48),
+        );
         expect(t.takeException(), isNull);
         if (const bool.fromEnvironment('CAPTURE_DESIGN_PREVIEW')) {
           await t.runAsync(() async {

@@ -129,10 +129,7 @@ class ApiClubManagementRepository extends ClubManagementRepository {
     }
   }
 
-  void _cache(ManagedClub group) => meetings.groups = [
-    ...meetings.groups.where((g) => g['id'] != group.id),
-    group.values,
-  ];
+  void _cache(ManagedClub group) => meetings.cacheGroup(group.values);
   @override
   Future<ManagedClub> load(String id) async {
     final started = account;

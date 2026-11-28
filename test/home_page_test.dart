@@ -139,35 +139,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Upcoming destinations give feedback and keep Home selected', (
-    tester,
-  ) async {
-    setScreen(tester, const Size(400, 1040));
-    await tester.pumpWidget(const SiniearApp());
-    await tester.pumpAndSettle();
-    for (final (target, message) in [
-      (find.byTooltip('설정'), '설정 화면을 준비하고 있어요.'),
-    ]) {
-      await tester.tap(target);
+  testWidgets(
+    'Settings opens logout and returns to Home without changing selection',
+    (tester) async {
+      setScreen(tester, const Size(400, 1040));
+      await tester.pumpWidget(const SiniearApp());
       await tester.pumpAndSettle();
-      expect(find.text(message), findsOneWidget);
-      ScaffoldMessenger.of(
-        tester.element(find.byType(HomePage)),
-      ).removeCurrentSnackBar();
+      await tester.tap(find.byTooltip('설정'));
       await tester.pumpAndSettle();
-    }
-    await tester.tap(find.text('홈'));
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<SiniearProfileNavigation>(
-            find.byType(SiniearProfileNavigation),
-          )
-          .selected,
-      SiniearProfileDestination.home,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('로그아웃'), findsOneWidget);
+      expect(
+        tester
+            .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, '로그아웃'))
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.text('‹  이전 화면으로'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('홈'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<SiniearProfileNavigation>(
+              find.byType(SiniearProfileNavigation),
+            )
+            .selected,
+        SiniearProfileDestination.home,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'Large text, narrow screen and bottom inset allow scrolling to all content',

@@ -4,6 +4,7 @@ import '../features/explore/explore_page.dart';
 import '../features/explore/explore_data.dart';
 import '../features/explore/club_meetings_data.dart';
 import '../features/explore/club_meetings_content.dart';
+import '../features/explore/club_account_scope.dart';
 import '../features/home/home_page.dart';
 import '../features/home/home_data.dart';
 import '../features/meetings/meeting_detail_page.dart';
@@ -120,27 +121,33 @@ class ApiExplorePage extends StatelessWidget {
               repository.api.config.regionLabel,
               ...independent.map((meeting) => meeting.district!),
             };
-            return ExplorePage(
-              initialTab: tab,
-              onRefresh: refresh,
-              clubData: repository.ownedClubs,
-              data: ExploreData(
-                initialDistrict: repository.api.config.regionLabel,
-                districts: districts.toList(),
-                meetings: [
-                  for (final meeting in independent)
-                    ExploreMeeting(
-                      id: meeting.id,
-                      interest: MeetingInterest.all,
-                      title: meeting.title,
-                      when: meeting.when,
-                      location: meeting.location,
-                      participants: meeting.participants,
-                      capacity: meeting.capacity,
-                      district: meeting.district!,
-                      categoryLabel: meeting.category,
-                    ),
-                ],
+            return MeetingRepositoryScope(
+              repository: repository,
+              child: ClubAccountScope(
+                data: repository.joinedClubs,
+                child: ExplorePage(
+                  initialTab: tab,
+                  onRefresh: refresh,
+                  clubData: repository.joinedClubs,
+                  data: ExploreData(
+                    initialDistrict: repository.api.config.regionLabel,
+                    districts: districts.toList(),
+                    meetings: [
+                      for (final meeting in independent)
+                        ExploreMeeting(
+                          id: meeting.id,
+                          interest: MeetingInterest.all,
+                          title: meeting.title,
+                          when: meeting.when,
+                          location: meeting.location,
+                          participants: meeting.participants,
+                          capacity: meeting.capacity,
+                          district: meeting.district!,
+                          categoryLabel: meeting.category,
+                        ),
+                    ],
+                  ),
+                ),
               ),
             );
           },
@@ -243,14 +250,27 @@ class ApiClubContent extends StatelessWidget {
   final Future<void> Function()? onRefresh;
   @override
   Widget build(BuildContext context) {
+    final data = repository.joinedClubs;
+    final clubs = data.approvedClubs;
+    final ids = clubs.map((c) => c.id).toSet();
+    if (clubs.isEmpty) {
+      return ClubMeetingsContent(
+        data: data,
+        repository: repository,
+        selectedClubId: null,
+        onClubSelected: onSelect,
+        onSearch: onSearch,
+        onCreateMeeting: onCreate,
+      );
+    }
+    final selection = ids.contains(selectedId) ? selectedId : null;
     final meetings = repository.meetings
         .where(
           (meeting) =>
-              meeting.clubId != null &&
-              (selectedId == null || meeting.clubId == selectedId),
+              ids.contains(meeting.clubId) &&
+              (selection == null || meeting.clubId == selection),
         )
         .toList();
-    final managed = repository.ownedClubs.managedClubs;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -259,15 +279,15 @@ class ApiClubContent extends StatelessWidget {
           children: [
             SiniearChoiceButton(
               label: '전체',
-              selected: selectedId == null,
+              selected: selection == null,
               onPressed: () => onSelect(null),
               textStyle: SiniearTypography.formMedium,
             ),
-            for (final group in repository.groups)
+            for (final group in clubs)
               SiniearChoiceButton(
-                label: group['name'] as String,
-                selected: selectedId == group['id'],
-                onPressed: () => onSelect(group['id'] as String),
+                label: group.name,
+                selected: selection == group.id,
+                onPressed: () => onSelect(group.id),
                 textStyle: SiniearTypography.formMedium,
               ),
           ],
@@ -297,17 +317,19 @@ class ApiClubContent extends StatelessWidget {
           ),
           const SizedBox(height: 16),
         ],
-        if (managed.isNotEmpty)
+        if (clubs.isNotEmpty) ...[
+          const SizedBox(height: 24),
           SiniearButton(
             label: '＋ 동호회 모임 만들기',
             formTypography: true,
             onPressed: () => onCreate(
-              managed.firstWhere(
-                (club) => club.id == selectedId,
-                orElse: () => managed.first,
+              clubs.firstWhere(
+                (club) => club.id == selection,
+                orElse: () => clubs.first,
               ),
             ),
           ),
+        ],
       ],
     );
   }

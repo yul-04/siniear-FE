@@ -214,7 +214,6 @@ class _InterviewPageState extends State<InterviewPage> {
         'strengths': '강점',
         'can_share': '나눌 수 있는 것',
         'want_to_learn': '배우고 싶은 것',
-        'disposition': '성향',
         'intro': '소개',
       }.entries)
         if (draft[entry.key] is String &&

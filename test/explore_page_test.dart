@@ -83,7 +83,7 @@ void main() {
             .selected,
         SiniearProfileDestination.meetings,
       );
-      expect(find.byType(SvgPicture), findsNWidgets(6));
+      expect(find.byType(SvgPicture), findsNWidgets(5));
       for (final icon in find.byType(SvgPicture).evaluate()) {
         expect(tester.getSize(find.byWidget(icon.widget)), const Size(24, 24));
       }
@@ -210,34 +210,28 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Future feature actions give feedback without changing selected tab',
-    (tester) async {
-      screen(tester);
-      await tester.pumpWidget(exploreApp());
-      await tester.pumpAndSettle();
-      for (final (target, message) in [
-        (find.byTooltip('설정'), '설정 화면을 준비하고 있어요.'),
-      ]) {
-        await tester.tap(target);
-        await tester.pumpAndSettle();
-        expect(find.text(message), findsOneWidget);
-        ScaffoldMessenger.of(
-          tester.element(find.byType(ExplorePage)),
-        ).removeCurrentSnackBar();
-        await tester.pumpAndSettle();
-      }
-      expect(
-        tester
-            .widget<SiniearProfileNavigation>(
-              find.byType(SiniearProfileNavigation),
-            )
-            .selected,
-        SiniearProfileDestination.meetings,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('Both meeting tabs keep the same header actions and navigation', (
+    tester,
+  ) async {
+    screen(tester);
+    await tester.pumpWidget(exploreApp());
+    await tester.pumpAndSettle();
+    expect(find.text('내 모임'), findsOneWidget);
+    expect(find.byTooltip('설정'), findsNothing);
+    await tester.tap(find.widgetWithText(OutlinedButton, '동호회'));
+    await tester.pumpAndSettle();
+    expect(find.text('내 모임'), findsOneWidget);
+    expect(find.byTooltip('설정'), findsNothing);
+    expect(
+      tester
+          .widget<SiniearProfileNavigation>(
+            find.byType(SiniearProfileNavigation),
+          )
+          .selected,
+      SiniearProfileDestination.meetings,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'Narrow screen at 2x text keeps search, filters and creation usable',

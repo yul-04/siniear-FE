@@ -86,15 +86,26 @@ Widget _cardText(
 );
 
 Widget _avatar(ImageProvider? image, [Widget? avatar]) => ClipOval(
-  child: avatar == null
+  child: avatar != null
+      ? SizedBox(width: 48, height: 48, child: avatar)
+      : image != null
       ? Image(
-          image: image ?? const AssetImage('assets/cards/card-avatar.png'),
+          image: image,
           width: 48,
           height: 48,
           fit: BoxFit.cover,
           excludeFromSemantics: true,
         )
-      : SizedBox(width: 48, height: 48, child: avatar),
+      : const SizedBox.square(
+          key: ValueKey('card-default-avatar'),
+          dimension: 48,
+          child: ColoredBox(
+            color: SiniearColors.tint,
+            child: Center(
+              child: SiniearRedesignSvg(SiniearRedesignIcon.person),
+            ),
+          ),
+        ),
 );
 
 class _CardGlow extends StatelessWidget {

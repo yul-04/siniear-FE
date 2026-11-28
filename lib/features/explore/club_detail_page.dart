@@ -143,15 +143,14 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
     context,
   ).showSnackBar(SnackBar(content: Text(message)));
   Future<void> _create() async {
-    final data = _updatedClub == null
-        ? widget.data
-        : ClubMeetingsData(
-            memberships: [
-              ...widget.data.memberships.where((c) => c.id != widget.club.id),
-              _updatedClub!.membership,
-            ],
-            meetings: widget.data.meetings,
-          );
+    final currentClub = _updatedClub?.membership ?? widget.club;
+    final data = ClubMeetingsData(
+      memberships: [
+        ...widget.data.memberships.where((c) => c.id != widget.club.id),
+        currentClub,
+      ],
+      meetings: widget.data.meetings,
+    );
     await Navigator.push(
       context,
       MaterialPageRoute<MeetingDetail>(

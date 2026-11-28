@@ -68,10 +68,7 @@ class ApiGroupRecommendationsRepository extends GroupRecommendationsRepository {
       'pending' => ClubDetailStatus.pending,
       _ => ClubDetailStatus.visitor,
     };
-    meetings.groups = [
-      ...meetings.groups.where((g) => g['id'] != recommendation.id),
-      data,
-    ];
+    meetings.cacheGroup(data);
     if (status == ClubDetailStatus.member ||
         status == ClubDetailStatus.leader) {
       final rows = await api.all(

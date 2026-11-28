@@ -90,7 +90,18 @@ class Backend {
       }
 
       if (path == '/api/groups') {
-        return jsonResponse({'items': groups, 'next_cursor': null});
+        // The newer group contract includes the current account's membership.
+        return jsonResponse({
+          'items': [
+            for (final g in groups)
+              {
+                ...g,
+                'my_membership_status':
+                    g['my_membership_status'] ?? (owner ? 'owner' : 'member'),
+              },
+          ],
+          'next_cursor': null,
+        });
       }
       if (path == '/api/meetings') {
         return jsonResponse({'items': meetings, 'next_cursor': null});
@@ -494,10 +505,8 @@ void main() {
       expect(backend.requests.last.url.queryParameters['category'], 'walk');
       await tester.tap(find.widgetWithText(OutlinedButton, '동호회'));
       await tester.pumpAndSettle();
-      expect(find.text('동호회 검색'), findsOneWidget);
-      expect(backend.requests.last.url.path, '/api/search/groups');
-      await tester.tap(find.text('가입 동호회 모임 보기'));
-      await tester.pumpAndSettle();
+      expect(find.byType(ExplorePage), findsOneWidget);
+      expect(find.text('가입 동호회 모임 보기'), findsNothing);
       final title = find.text('[테스트] 참가 신청 가능한 산책');
       await tester.ensureVisible(title);
       await tester.tap(title);
@@ -587,8 +596,6 @@ void main() {
     await tester.pumpAndSettle();
     await capture(tester, key, 'api_explore_preview');
     await tester.tap(find.widgetWithText(OutlinedButton, '동호회'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('가입 동호회 모임 보기'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('＋ 동호회 모임 만들기'),

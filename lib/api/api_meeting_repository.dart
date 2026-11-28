@@ -69,20 +69,44 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
     return null;
   }
 
-  ClubMeetingsData get ownedClubs => ClubMeetingsData(
+  void cacheGroup(Map<String, dynamic> value) {
+    groups = [...groups.where((g) => g['id'] != value['id']), value];
+    _changed();
+  }
+
+  /// Public groups and the current account's memberships are different lists.
+  ClubMeetingsData get joinedClubs => ClubMeetingsData(
     memberships: [
       for (final value in groups)
-        if (value['owner_id'] == currentUserId && value['status'] == 'active')
+        if (value['status'] == 'active' &&
+            ([
+                  'owner',
+                  'member',
+                  'pending',
+                ].contains(value['my_membership_status']) ||
+                (currentUserId.isNotEmpty &&
+                    value['owner_id'] == currentUserId)))
           ClubMembership(
             id: value['id'] as String,
             name: value['name'] as String,
             filterLabel: value['name'] as String,
-            role: ClubRole.leader,
+            status: value['my_membership_status'] == 'pending'
+                ? ClubMembershipStatus.pending
+                : ClubMembershipStatus.approved,
+            role:
+                value['owner_id'] == currentUserId ||
+                    value['my_membership_status'] == 'owner'
+                ? ClubRole.leader
+                : ClubRole.member,
             interest: (value['interests'] as List).join(' · '),
             region: regionLabel(value['region_code'] as String),
             description: value['description'] as String,
           ),
     ],
+    meetings: const [],
+  );
+  ClubMeetingsData get ownedClubs => ClubMeetingsData(
+    memberships: joinedClubs.managedClubs,
     meetings: const [],
   );
   @override
@@ -312,6 +336,15 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
       );
     }
     _joinKeys.remove(scope);
+    final existing = group(groupId);
+    if (existing != null) {
+      cacheGroup({
+        ...existing,
+        'my_membership_status': data['status'] == 'approved'
+            ? 'member'
+            : 'pending',
+      });
+    }
     return data['status'] as String;
   }
 

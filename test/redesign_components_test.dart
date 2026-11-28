@@ -10,6 +10,68 @@ import 'package:siniear_fe/design_system/redesign/redesign.dart';
 import 'package:siniear_fe/design_system/redesign/preview_page.dart';
 
 void main() {
+  testWidgets(
+    'Cards without a user photo use a neutral avatar, while supplied photos and characters take priority',
+    (tester) async {
+      const photo = AssetImage('assets/cards/card-avatar.png');
+      for (final mode in ['default', 'photo', 'character', 'hidden']) {
+        final image = mode == 'photo' ? photo : null;
+        final character = mode == 'character' ? const Icon(Icons.eco) : null;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: SiniearTheme.light,
+            home: Scaffold(
+              body: SizedBox(
+                width: 352,
+                child: Column(
+                  children: [
+                    SiniearPersonalCardFront(
+                      displayName: '회원',
+                      job: '',
+                      headline: '',
+                      avatarImage: image,
+                      avatar: character,
+                      showAvatar: mode != 'hidden',
+                    ),
+                    SiniearGroupCard(
+                      group: '동호회',
+                      displayName: '회원',
+                      membership: '회원',
+                      avatarImage: image,
+                      avatar: character,
+                      showAvatar: mode != 'hidden',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('card-default-avatar')),
+          mode == 'default' ? findsNWidgets(2) : findsNothing,
+        );
+        expect(
+          find.byType(Image),
+          mode == 'photo' ? findsNWidgets(2) : findsNothing,
+        );
+        if (mode == 'photo') {
+          expect(
+            tester
+                .widgetList<Image>(find.byType(Image))
+                .every((w) => w.image == photo),
+            isTrue,
+          );
+        }
+        expect(
+          find.byIcon(Icons.eco),
+          mode == 'character' ? findsNWidgets(2) : findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
   setUpAll(() async {
     final fonts = FontLoader('Noto Sans KR');
     for (final weight in ['Regular', 'Medium', 'Bold']) {
@@ -105,7 +167,8 @@ void main() {
         );
         for (final style in SiniearPersonalCardStyle.values) {
           await tester.scrollUntilVisible(
-            find.text(style.label), -200,
+            find.text(style.label),
+            -200,
             scrollable: find.byType(Scrollable).first,
           );
           await tester.ensureVisible(find.text(style.label));
