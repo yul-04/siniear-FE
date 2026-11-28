@@ -366,7 +366,7 @@ void main() {
       final title = (await ApiGroupCardRepository(api).titles(sample)).single;
       expect(title.tier, TitleTier.diamond);
       expect(title.label, '프로참석러');
-      expect(title.displayLabel, '프로참석러 · 다이아몬드');
+      expect(title.displayLabel, '프로참석러 | 다이아몬드');
       final repo = LocalGroupCardRepository(
         cards: [sample],
         awardedTitles: {
@@ -376,6 +376,7 @@ void main() {
       final saved = await repo.save(sample, {'selected_title_id': 'award'});
       expect(saved.selectedTitleTier, TitleTier.diamond);
       expect(saved.text('title'), '프로참석러');
+      expect(saved.titleLabel, '프로참석러 | 다이아몬드');
       expect(() => TitleTier.decode('unknown'), throwsA(isA<ApiException>()));
     },
   );

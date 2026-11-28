@@ -13,7 +13,9 @@ import 'package:siniear_fe/design_system/design_system.dart';
 import 'package:siniear_fe/design_system/redesign/redesign.dart';
 import 'package:siniear_fe/features/profile/interview_repository.dart';
 import 'package:siniear_fe/features/profile/interview_page.dart';
-import 'package:siniear_fe/features/profile/interview_review_page.dart';
+import 'package:siniear_fe/features/profile/manual_profile_page.dart';
+import 'package:siniear_fe/features/profile/interview_profile_repository.dart';
+import 'package:siniear_fe/features/profile/personal_card_page.dart';
 import 'package:siniear_fe/features/profile/profile_repository.dart';
 import 'package:siniear_fe/features/profile/personal_card_repository.dart';
 import 'package:siniear_fe/app.dart';
@@ -58,6 +60,19 @@ class PreviewSpy extends LocalInterviewRepository {
   PreviewSpy(super.profiles, super.cards) : super(completedPreview: true);
   Map<String, dynamic>? lastBody;
   @override
+  Future<InterviewView> start(String key) async {
+    final view = await super.start(key);
+    return InterviewView({
+      ...view.values,
+      'draft': {
+        ...?view.draft,
+        'intro': '나무로 이웃과 함께하는 사람',
+        'activity_goals': ['작은 가구 만들기'],
+      },
+    });
+  }
+
+  @override
   Future<Map<String, dynamic>> preview(
     String id,
     Map<String, dynamic> body,
@@ -65,6 +80,16 @@ class PreviewSpy extends LocalInterviewRepository {
     lastBody = body;
     return {...await super.preview(id, body), 'fields': <String, dynamic>{}};
   }
+}
+
+class FailedPreview extends LocalInterviewRepository {
+  FailedPreview(super.profiles, super.cards) : super(completedPreview: true);
+
+  @override
+  Future<Map<String, dynamic>> preview(
+    String id,
+    Map<String, dynamic> body,
+  ) async => throw const ApiException('명함 미리보기를 불러오지 못했어요. 다시 시도해 주세요.');
 }
 
 void main() {
@@ -271,11 +296,11 @@ void main() {
     },
   );
   testWidgets(
-    'Conversation progresses to editable preview, and only explicit confirm saves profile/card',
+    'Conversation opens N02 with the draft and saves profile and card together',
     (t) async {
       screen(t, const Size(400, 1300));
-      final profiles = LocalProfileRepository(),
-          cards = LocalPersonalCardRepository(LocalProfileRepository());
+      final profiles = LocalProfileRepository();
+      final cards = LocalPersonalCardRepository(profiles);
       final controller = InterviewController(
         LocalInterviewRepository(profiles, cards),
         MemoryInterviewStore(),
@@ -318,15 +343,16 @@ void main() {
       expect((await profiles.load()).text('experience'), isEmpty);
       await t.tap(find.text('정리한 프로필 확인'));
       await t.pumpAndSettle();
-      expect(find.byType(InterviewReviewPage), findsOneWidget);
-      await t.enterText(find.byType(TextFormField).first, '수정한 약력');
-      await t.tap(find.text('명함 미리보기'));
-      await t.pumpAndSettle();
+      expect(find.byType(ManualProfilePage), findsOneWidget);
+      expect(find.text('프로필 수정'), findsOneWidget);
+      expect(find.text('명함 미리보기'), findsNothing);
       expect((await profiles.load()).text('experience'), isEmpty);
-      await t.tap(find.text('프로필과 명함 저장'));
+      await t.tap(find.text('프로필 저장'));
       await t.pumpAndSettle();
-      expect(saved!.text('experience'), '수정한 약력');
-      expect(await cards.load(), isNotNull);
+      expect(saved!.text('experience'), '기계를 돌봤어요');
+      final card = (await cards.load())!;
+      expect(PersonalCardContent.saved(card).text('activity_goals'), '동네 산책');
+      expect(card.fields.containsKey('experience'), isFalse);
       expect(find.text('시작'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
@@ -443,7 +469,7 @@ void main() {
     },
   );
   testWidgets(
-    'Review preserves profile appearance and existing card settings, and uses only public preview fields',
+    'N02 receives generated card fields and preserves the chosen design and visibility on save',
     (t) async {
       screen(t, const Size(400, 1300));
       final profiles = LocalProfileRepository(
@@ -451,7 +477,8 @@ void main() {
           ...ProfileData.sample.values,
           'avatar_key': 'leaf',
           'card_name_mode': 'name',
-          'intro': '공개하지 않은 소개',
+          'job_title': '이전 직무',
+          'intro': '이전 소개',
         }),
       );
       final cards = LocalPersonalCardRepository(profiles);
@@ -460,43 +487,119 @@ void main() {
         const PersonalCardSettings(
           style: SiniearPersonalCardStyle.pattern,
           color: SiniearCardColor.blue,
-          visibleFields: ['age_band'],
+          visibleFields: ['intro', 'job_title', 'activity_goals'],
         ),
       );
       final repo = PreviewSpy(profiles, cards);
       final chat = InterviewController(repo, MemoryInterviewStore());
       addTearDown(chat.dispose);
       await chat.open();
+      final editor = InterviewProfileRepository(
+        controller: chat,
+        profiles: profiles,
+        cards: cards,
+      );
       await t.pumpWidget(
         MaterialApp(
           theme: SiniearTheme.light,
-          home: InterviewReviewPage(
-            controller: chat,
-            profiles: profiles,
-            cards: cards,
+          home: ManualProfilePage(repository: editor, editing: true),
+        ),
+      );
+      await t.pumpAndSettle();
+      final intro = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is SiniearProfileField && w.label == '나를 소개하는 한마디',
+        ),
+        matching: find.byType(TextFormField),
+      );
+      await t.scrollUntilVisible(
+        intro,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        t.widget<TextFormField>(intro).controller!.text,
+        '나무로 이웃과 함께하는 사람',
+      );
+      await t.enterText(intro, '나무로 이웃을 잇는 목수');
+      final job = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is SiniearProfileField && w.label == '직무',
+        ),
+        matching: find.byType(TextFormField),
+      );
+      await t.scrollUntilVisible(
+        job,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(t.widget<TextFormField>(job).controller!.text, '이전 직무');
+      await t.enterText(job, '목수');
+      expect((await profiles.load()).text('intro'), '이전 소개');
+      await t.tap(find.text('프로필 저장'));
+      await t.pumpAndSettle();
+      expect(repo.lastBody!['template_key'], 'classic');
+      expect(repo.lastBody!['color_code'], '#2062D1');
+      expect(repo.lastBody!['visible_fields'], [
+        'intro',
+        'job_title',
+        'activity_goals',
+      ]);
+      expect(repo.lastBody!['card_version'], 1);
+      expect((repo.lastBody!['profile'] as Map)['avatar_key'], 'leaf');
+      expect((repo.lastBody!['profile'] as Map)['job_title'], '목수');
+      expect((await profiles.load()).text('intro'), '나무로 이웃을 잇는 목수');
+      await t.pumpWidget(
+        MaterialApp(
+          theme: SiniearTheme.light,
+          home: PersonalCardPage(profiles: profiles, cards: cards),
+        ),
+      );
+      await t.pumpAndSettle();
+      final front = t.widget<SiniearPersonalCardFront>(
+        find.byType(SiniearPersonalCardFront),
+      );
+      expect(front.headline, '나무로 이웃을 잇는 목수');
+      expect(front.job, '목수');
+      expect(front.showAvatar, isFalse);
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'N02 keeps edits and reports a failed AI save without saving the card',
+    (t) async {
+      screen(t, const Size(400, 800));
+      final profiles = LocalProfileRepository();
+      final cards = LocalPersonalCardRepository(profiles);
+      final chat = InterviewController(
+        FailedPreview(profiles, cards),
+        MemoryInterviewStore(),
+      );
+      addTearDown(chat.dispose);
+      await chat.open();
+      await t.pumpWidget(
+        MaterialApp(
+          theme: SiniearTheme.light,
+          home: ManualProfilePage(
+            repository: InterviewProfileRepository(
+              controller: chat,
+              profiles: profiles,
+              cards: cards,
+            ),
+            editing: true,
           ),
         ),
       );
       await t.pumpAndSettle();
-      await t.tap(find.text('명함 미리보기'));
+      await t.tap(find.text('프로필 저장'));
       await t.pumpAndSettle();
-      expect(repo.lastBody!['template_key'], 'classic');
-      expect(repo.lastBody!['color_code'], '#2062D1');
-      expect(repo.lastBody!['visible_fields'], ['age_band']);
-      expect(repo.lastBody!['card_version'], 1);
-      expect((repo.lastBody!['profile'] as Map)['avatar_key'], 'leaf');
-      expect((repo.lastBody!['profile'] as Map)['card_name_mode'], 'name');
-      await t.scrollUntilVisible(
-        find.byType(SiniearPersonalCardFront),
-        300,
-        scrollable: find.byType(Scrollable).first,
+      expect(
+        find.text('명함 미리보기를 불러오지 못했어요. 다시 시도해 주세요.').hitTestable(),
+        findsOneWidget,
       );
-      final preview = t.widget<SiniearPersonalCardFront>(
-        find.byType(SiniearPersonalCardFront),
-      );
-      expect(preview.headline, isEmpty);
-      expect(preview.showAvatar, isFalse);
-      expect((await profiles.load()).text('intro'), '공개하지 않은 소개');
+      expect(find.text('프로필 저장').hitTestable(), findsOneWidget);
+      expect((await profiles.load()).text('experience'), isEmpty);
+      expect(await cards.load(), isNull);
       expect(t.takeException(), isNull);
     },
   );

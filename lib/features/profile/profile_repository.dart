@@ -65,6 +65,10 @@ abstract class ProfileRepository {
   Future<ProfileData> save(ProfileData original, ProfileDraft draft);
   Future<Uint8List?> photo(String id) async => null;
   bool get isLocal => false;
+  bool get requiresSave => false;
+  bool get hasPendingSave => false;
+  Future<String> uploadPhoto(ProfilePhoto photo) async =>
+      throw const ApiException('사진을 업로드하지 못했어요.');
 }
 
 class ApiProfileRepository extends ProfileRepository {
@@ -72,6 +76,22 @@ class ApiProfileRepository extends ProfileRepository {
   final ApiClient api;
   ProfilePhoto? _uploadedPhoto;
   String? _uploadedId;
+  @override
+  Future<String> uploadPhoto(ProfilePhoto photo) async {
+    if (!identical(_uploadedPhoto, photo)) {
+      final upload = await api.request(
+        'POST',
+        'me/profile-photos',
+        fileBytes: photo.bytes,
+        fileName: photo.filename,
+        fileContentType: photo.contentType,
+      );
+      _uploadedId = upload['photo_id'] as String;
+      _uploadedPhoto = photo;
+    }
+    return _uploadedId!;
+  }
+
   @override
   Future<ProfileData> load() async => ProfileData(
     Map<String, dynamic>.from(
@@ -91,18 +111,7 @@ class ApiProfileRepository extends ProfileRepository {
   Future<ProfileData> save(ProfileData original, ProfileDraft draft) async {
     final changes = draft.changes(original);
     if (draft.photo != null) {
-      if (!identical(_uploadedPhoto, draft.photo)) {
-        final upload = await api.request(
-          'POST',
-          'me/profile-photos',
-          fileBytes: draft.photo!.bytes,
-          fileName: draft.photo!.filename,
-          fileContentType: draft.photo!.contentType,
-        );
-        _uploadedId = upload['photo_id'] as String;
-        _uploadedPhoto = draft.photo;
-      }
-      changes['photo_id'] = _uploadedId;
+      changes['photo_id'] = await uploadPhoto(draft.photo!);
     }
     if (changes.isEmpty) return original;
     final result = await api.request(
@@ -123,6 +132,12 @@ class LocalProfileRepository extends ProfileRepository {
   Uint8List? _photo;
   @override
   bool get isLocal => true;
+  @override
+  Future<String> uploadPhoto(ProfilePhoto photo) async {
+    _photo = photo.bytes;
+    return 'local-photo';
+  }
+
   @override
   Future<ProfileData> load() async => _data;
   @override

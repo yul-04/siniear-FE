@@ -3,7 +3,8 @@ import 'package:flutter/services.dart';
 import '../../design_system/design_system.dart';
 import '../../design_system/redesign/redesign.dart';
 import 'interview_repository.dart';
-import 'interview_review_page.dart';
+import 'manual_profile_page.dart';
+import 'interview_profile_repository.dart';
 import 'profile_repository.dart';
 import 'personal_card_repository.dart';
 import 'group_recommendations.dart';
@@ -173,11 +174,15 @@ class _InterviewPageState extends State<InterviewPage> {
     final saved = await Navigator.push<ProfileData>(
       context,
       MaterialPageRoute<ProfileData>(
-        settings: const RouteSettings(name: '/profile/interview/review'),
-        builder: (_) => InterviewReviewPage(
-          controller: _chat,
-          profiles: widget.profiles,
-          cards: widget.cards,
+        settings: const RouteSettings(name: '/profile/edit'),
+        builder: (_) => ManualProfilePage(
+          editing: true,
+          backLabel: '‹  대화로 돌아가기',
+          repository: InterviewProfileRepository(
+            controller: _chat,
+            profiles: widget.profiles,
+            cards: widget.cards,
+          ),
         ),
       ),
     );

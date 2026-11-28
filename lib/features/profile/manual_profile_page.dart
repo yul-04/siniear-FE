@@ -18,12 +18,14 @@ class ManualProfilePage extends StatefulWidget {
     this.regionLabel,
     this.editing = false,
     this.openAppearanceOnStart = false,
+    this.backLabel,
   });
   final ProfileRepository repository;
   final Future<ProfilePhoto?> Function()? pickPhoto;
   final String? regionLabel;
   final bool editing;
   final bool openAppearanceOnStart;
+  final String? backLabel;
   @override
   State<ManualProfilePage> createState() => _ManualProfilePageState();
 }
@@ -53,9 +55,12 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
   String? _error;
   bool _openedAppearance = false;
   bool get _busy => _saving || _picking;
+  bool get _locked => _busy || widget.repository.hasPendingSave;
   bool get _dirty =>
       _data != null &&
-      (_pendingPhoto != null || _draft.changes(_data!).isNotEmpty);
+      (widget.repository.requiresSave ||
+          _pendingPhoto != null ||
+          _draft.changes(_data!).isNotEmpty);
   @override
   void initState() {
     super.initState();
@@ -264,7 +269,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
       }
       return;
     }
-    if (!_dirty) {
+    if (!_dirty && !widget.repository.requiresSave) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('변경된 내용이 없어요.')));
@@ -304,11 +309,23 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
           _saving = false;
           _conflict = e is ApiException && e.status == 409;
           _error = _conflict
-              ? '다른 곳에서 프로필이 변경됐어요. 입력을 유지했으니 최신 내용을 다시 확인해 주세요.'
+              ? widget.repository.requiresSave && e is ApiException
+                    ? e.message
+                    : '다른 곳에서 프로필이 변경됐어요. 입력을 유지했으니 최신 내용을 다시 확인해 주세요.'
               : e is ApiException
               ? e.message
               : '저장하지 못했어요. 입력한 내용을 유지했으니 다시 시도해 주세요.';
         });
+        if (widget.repository.requiresSave) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(_error!),
+              action: _conflict
+                  ? SnackBarAction(label: '최신 정보 확인', onPressed: _reload)
+                  : null,
+            ),
+          );
+        }
       }
     }
   }
@@ -335,7 +352,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
   }
 
   Future<void> _pickAvatar() async {
-    if (_busy) return;
+    if (_locked) return;
     setState(() => _picking = true);
     final selected = await Navigator.push<ProfileAppearance>(
       context,
@@ -443,7 +460,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
 
   Widget _choice(String label, String value, bool enabled) => Expanded(
     child: OutlinedButton(
-      onPressed: _busy || !enabled
+      onPressed: _locked || !enabled
           ? null
           : () => setState(() => _nameMode = value),
       style: OutlinedButton.styleFrom(
@@ -507,7 +524,10 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
                             child: Text(
-                              widget.editing ? '‹  내 프로필로 돌아가기' : '‹  홈으로 돌아가기',
+                              widget.backLabel ??
+                                  (widget.editing
+                                      ? '‹  내 프로필로 돌아가기'
+                                      : '‹  홈으로 돌아가기'),
                             ),
                           ),
                         ),
@@ -520,7 +540,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                         SiniearSurface(
                           color: SiniearColors.soft,
                           bordered: false,
-                          onTap: _busy ? null : _pickAvatar,
+                          onTap: _locked ? null : _pickAvatar,
                           minHeight: 96,
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -558,13 +578,13 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                           hintText: '닉네임을 입력해 주세요',
                           controller: _nickname,
                           maxLength: 100,
-                          enabled: !_busy,
+                          enabled: !_locked,
                         ),
                         const SizedBox(height: 16),
                         _ChoiceField(
                           label: '연령대 (선택)',
                           value: _age ?? '선택하지 않음',
-                          onPressed: _busy ? null : _pickAge,
+                          onPressed: _locked ? null : _pickAge,
                         ),
                         const SizedBox(height: 16),
                         const Text(
@@ -595,7 +615,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                           controller: _intro,
                           multiline: true,
                           maxLength: 500,
-                          enabled: !_busy,
+                          enabled: !_locked,
                         ),
                         const SizedBox(height: 16),
                         SiniearProfileField(
@@ -604,7 +624,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                           controller: _experience,
                           multiline: true,
                           maxLength: 500,
-                          enabled: !_busy,
+                          enabled: !_locked,
                         ),
                         const SizedBox(height: 16),
                         SiniearProfileField(
@@ -612,7 +632,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                           hintText: '경험한 직무를 적어 주세요',
                           controller: _job,
                           maxLength: 100,
-                          enabled: !_busy,
+                          enabled: !_locked,
                         ),
                         const SizedBox(height: 16),
                         SiniearProfileField(
@@ -620,7 +640,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                           hintText: '좋아하는 활동을 적어 주세요',
                           controller: _interests,
                           validator: _listError,
-                          enabled: !_busy,
+                          enabled: !_locked,
                         ),
                         const SizedBox(height: 16),
                         SiniearProfileField(
@@ -631,13 +651,13 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                           controller: _goals,
                           multiline: true,
                           validator: _listError,
-                          enabled: !_busy,
+                          enabled: !_locked,
                         ),
                         const SizedBox(height: 16),
                         _ChoiceField(
                           label: '활동 지역',
                           value: _region!.label,
-                          onPressed: _busy ? null : _pickRegion,
+                          onPressed: _locked ? null : _pickRegion,
                         ),
                         if (_error != null) ...[
                           const SizedBox(height: 16),

@@ -333,7 +333,7 @@ class _GroupCardPageState extends State<GroupCardPage> {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        card.text('title').isEmpty ? '선택됨 · 비공개' : '명함에 표시 중',
+                        '선택됨',
                         textAlign: TextAlign.end,
                         style: SiniearTypography.formRegular,
                       ),
@@ -452,7 +452,7 @@ class _GroupCardPageState extends State<GroupCardPage> {
                         ageGroup: card.text('age_band').isEmpty
                             ? null
                             : card.text('age_band'),
-                        activityTitle: card.text('title'),
+                        activityTitle: card.titleLabelFor(_titles),
                         badgeImage: _badge == null
                             ? null
                             : MemoryImage(_badge!),

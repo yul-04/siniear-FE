@@ -511,7 +511,13 @@ class SiniearGroupCard extends StatelessWidget {
                 color: SiniearColors.tint,
                 borderRadius: SiniearRadii.control,
               ),
-              child: Center(widthFactor: 1, child: _cardText(activityTitle)),
+              child: Center(
+                widthFactor: 1,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _cardText(activityTitle),
+                ),
+              ),
             ),
           ),
         ),

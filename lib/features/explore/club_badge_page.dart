@@ -477,7 +477,7 @@ class _ClubBadgePageState extends State<ClubBadgePage> {
                           ageGroup: card.text('age_band').isEmpty
                               ? null
                               : card.text('age_band'),
-                          activityTitle: card.text('title'),
+                          activityTitle: card.titleLabel,
                           defaultBadge: SvgPicture.asset(
                             'assets/cards/group-badge-default-m23.svg',
                             width: 56,

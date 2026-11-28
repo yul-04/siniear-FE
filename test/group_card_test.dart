@@ -184,7 +184,7 @@ void main() {
           t.getTopLeft(find.widgetWithText(FilledButton, '내 프로필로 돌아가기')).dy,
           1288,
         );
-        expect(find.text('명함에 표시 중'), findsOneWidget);
+        expect(find.text('선택됨'), findsOneWidget);
         expect(
           t.getSize(find.byKey(const ValueKey('card-default-avatar'))),
           const Size(48, 48),
@@ -371,6 +371,162 @@ void main() {
     },
   );
 
+  for (final index in [0, 1]) {
+    testWidgets(
+      '${index == 0 ? 'N04' : 'N08'} resolves a saved title ID from earned titles even without a projected label',
+      (t) async {
+        screen(t);
+        final sample = LocalGroupCardRepository.preview().cards[index];
+        final card = GroupCardData({
+          ...sample.values,
+          'visible_fields': ['age_band'],
+          'fields': {'age_band': '60대'},
+          'selected_title_tier': null,
+        }, badgeAsset: sample.badgeAsset);
+        final repo = LocalGroupCardRepository(
+          cards: [card],
+          awardedTitles: {
+            card.membershipId: [
+              const GroupCardTitle(
+                'unselected',
+                '다른 칭호',
+                tier: TitleTier.diamond,
+              ),
+              GroupCardTitle(
+                card.selectedTitleId!,
+                '프로참석러',
+                tier: TitleTier.gold,
+              ),
+            ],
+          },
+        );
+        await t.pumpWidget(
+          MaterialApp(
+            theme: SiniearTheme.light,
+            home: GroupCardPage(repository: repo),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(
+          t
+              .widget<SiniearGroupCard>(find.byType(SiniearGroupCard))
+              .activityTitle,
+          '프로참석러 | 골드',
+        );
+        expect((await repo.load()).single.text('title'), isEmpty);
+        expect((await repo.load()).single.version, card.version);
+        expect(find.text('다른 칭호 | 다이아몬드'), findsOneWidget);
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+  for (final alreadySelected in [false, true]) {
+    testWidgets(
+      'Selecting ${alreadySelected ? 'an already selected hidden' : 'a new'} title publishes it in the member slot',
+      (t) async {
+        screen(t);
+        final sample = LocalGroupCardRepository.preview().cards.first;
+        var current = {
+          ...sample.values,
+          'selected_title_id': alreadySelected ? 'earned' : null,
+          'visible_fields': ['age_band'],
+          'fields': {'age_band': '60대'},
+        };
+        var saves = 0;
+        final api = ApiClient(
+          const ApiConfig(
+            origin: 'https://example.test',
+            token: 'token',
+            userId: 'u',
+            seniorId: 's',
+          ),
+          client: MockClient((request) async {
+            Object data;
+            if (request.method == 'PATCH') {
+              saves++;
+              expect(request.url.path, '/api/cards/${sample.id}');
+              expect(request.headers['If-Match'], '"1"');
+              final body = jsonDecode(request.body) as Map;
+              expect(body['visible_fields'], ['age_band', 'title']);
+              expect(body.containsKey('template_key'), isFalse);
+              expect(body.containsKey('role'), isFalse);
+              if (!alreadySelected) expect(body['selected_title_id'], 'earned');
+              current = {
+                ...current,
+                ...Map<String, dynamic>.from(body),
+                'version': 2,
+                'selected_title_tier': 'silver',
+                'fields': {'age_band': '60대', 'title': '프로참석러'},
+              };
+              data = current;
+            } else if (request.url.path == '/api/me/memberships') {
+              data = {
+                'items': [
+                  {
+                    'id': sample.membershipId,
+                    'group_id': sample.groupId,
+                    'card_id': sample.id,
+                  },
+                ],
+                'next_cursor': null,
+              };
+            } else if (request.url.path.endsWith('/titles')) {
+              data = {
+                'items': [
+                  {'id': 'earned', 'label': '프로참석러', 'tier': 'silver'},
+                ],
+              };
+            } else {
+              expect(request.url.path, '/api/cards/${sample.id}');
+              data = current;
+            }
+            return http.Response(
+              jsonEncode(data),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }),
+        );
+        addTearDown(api.close);
+        await t.pumpWidget(
+          MaterialApp(
+            theme: SiniearTheme.light,
+            home: GroupCardPage(repository: ApiGroupCardRepository(api)),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(
+          t
+              .widget<SiniearGroupCard>(find.byType(SiniearGroupCard))
+              .activityTitle,
+          alreadySelected ? '프로참석러 | 실버' : '회원',
+        );
+        expect(find.text('선택됨 · 비공개'), findsNothing);
+        await t.tap(find.text('모임 명함 꾸미기'));
+        await t.pumpAndSettle();
+        await t.tap(find.widgetWithText(OutlinedButton, '프로참석러 | 실버'));
+        await t.pumpAndSettle();
+        expect(
+          t
+              .widget<SiniearGroupCard>(find.byType(SiniearGroupCard))
+              .activityTitle,
+          '프로참석러 | 실버',
+        );
+        await t.tap(find.text('모임 명함 저장'));
+        await t.pumpAndSettle();
+        expect(saves, 1);
+        expect(find.byType(GroupCardPage), findsOneWidget);
+        expect(
+          t
+              .widget<SiniearGroupCard>(find.byType(SiniearGroupCard))
+              .activityTitle,
+          '프로참석러 | 실버',
+        );
+        expect(find.text('선택됨 · 비공개'), findsNothing);
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
   for (final (index, code) in [(0, 'n10'), (1, 'n12')]) {
     testWidgets(
       '$code editor matches Figma and previews only the earned selected title',

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../design_system/redesign/redesign.dart';
 import '../meetings/meeting_draft.dart' show koreaNow;
+import '../profile/group_card_repository.dart'
+    show formatGroupCardTitle, TitleTier;
 import 'card_book_repository.dart';
 
 class ReceivedCardView extends StatefulWidget {
@@ -100,7 +102,13 @@ class _ReceivedCardViewState extends State<ReceivedCardView> {
                   group: card.group!['name'] as String,
                   displayName: card.name,
                   membership: card.membershipLabel(koreaNow()),
-                  activityTitle: card.text('title'),
+                  activityTitle: formatGroupCardTitle(
+                    card.text('title'),
+                    card.text('title').isEmpty ||
+                            card.text('title_tier').isEmpty
+                        ? null
+                        : TitleTier.decode(card.text('title_tier')),
+                  ),
                   ageGroup: card.text('age_band').isEmpty
                       ? null
                       : card.text('age_band'),

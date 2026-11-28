@@ -50,6 +50,10 @@ class _GroupCardEditPageState extends State<GroupCardEditPage> {
     if (_optional(_intro.text) != _card.values['group_intro'])
       'group_intro': _optional(_intro.text),
     if (_title != _card.selectedTitleId) 'selected_title_id': _title,
+    if (_title != null &&
+        _titles.any((title) => title.id == _title) &&
+        !(_card.values['visible_fields'] as List).contains('title'))
+      'visible_fields': [...(_card.values['visible_fields'] as List), 'title'],
   };
   @override
   void initState() {
@@ -225,11 +229,9 @@ class _GroupCardEditPageState extends State<GroupCardEditPage> {
   @override
   Widget build(BuildContext context) {
     final selected = _titles.where((t) => t.id == _title);
-    final title = (_card.values['visible_fields'] as List).contains('title')
-        ? selected.isNotEmpty
-              ? selected.first.label
-              : _card.text('title')
-        : '';
+    final title = selected.isNotEmpty
+        ? selected.first.displayLabel
+        : _card.titleLabelFor(_titles);
     return PopScope(
       canPop: _allowExit || (!_saving && _changes.isEmpty),
       onPopInvokedWithResult: (didPop, result) {

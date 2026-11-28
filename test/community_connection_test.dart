@@ -438,10 +438,8 @@ void main() {
       expect(recs.loads, 0);
       await t.tap(find.text('정리한 프로필 확인'));
       await t.pumpAndSettle();
-      await t.tap(find.text('명함 미리보기'));
-      await t.pumpAndSettle();
       expect(recs.loads, 0);
-      await t.tap(find.text('프로필과 명함 저장'));
+      await t.tap(find.text('프로필 저장'));
       await t.pumpAndSettle();
       expect(saved, isNotNull);
       expect(recs.loads, 1);

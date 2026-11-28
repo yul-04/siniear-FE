@@ -38,6 +38,24 @@ class GroupCardData {
   String? get selectedTitleId => values['selected_title_id'] as String?;
   TitleTier? get selectedTitleTier =>
       TitleTier.decode(values['selected_title_tier'] as String?);
+  String get titleLabel {
+    final title = text('title');
+    return formatGroupCardTitle(
+      title,
+      title.isEmpty
+          ? null
+          : selectedTitleTier ??
+                TitleTier.decode(
+                  (values['fields'] as Map)['title_tier'] as String?,
+                ),
+    );
+  }
+
+  String titleLabelFor(Iterable<GroupCardTitle> earnedTitles) {
+    final selected = earnedTitles.where((title) => title.id == selectedTitleId);
+    return selected.isNotEmpty ? selected.first.displayLabel : titleLabel;
+  }
+
   bool get hasBadge =>
       badgeAsset != null || (group['badge_url'] as String? ?? '').isNotEmpty;
   bool has(String key) =>
@@ -79,11 +97,17 @@ enum TitleTier {
   }
 }
 
+String formatGroupCardTitle(String title, TitleTier? tier) => title.isEmpty
+    ? '회원'
+    : tier == null
+    ? title
+    : '$title | ${tier.label}';
+
 class GroupCardTitle {
   const GroupCardTitle(this.id, this.label, {this.tier});
   final String id, label;
   final TitleTier? tier;
-  String get displayLabel => tier == null ? label : '$label · ${tier!.label}';
+  String get displayLabel => formatGroupCardTitle(label, tier);
 }
 
 abstract class GroupCardRepository {
@@ -227,8 +251,14 @@ class LocalGroupCardRepository extends GroupCardRepository {
         : selected.first.tier?.name;
     if (visible.contains('title') && selected.isNotEmpty) {
       fields['title'] = selected.first.label;
+      if (selected.first.tier != null) {
+        fields['title_tier'] = selected.first.tier!.name;
+      } else {
+        fields.remove('title_tier');
+      }
     } else {
       fields.remove('title');
+      fields.remove('title_tier');
     }
     return _saved[card.id] = GroupCardData({
       ...values,

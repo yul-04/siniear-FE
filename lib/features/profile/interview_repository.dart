@@ -154,6 +154,7 @@ class InterviewController extends ChangeNotifier {
   ProfileData? savedProfile;
   bool busy = false, conflict = false, _disposed = false, _loaded = false;
   String? error;
+  ApiException? failure;
   bool get canAnswer =>
       _loaded &&
       !busy &&
@@ -193,10 +194,12 @@ class InterviewController extends ChangeNotifier {
     if (busy || _disposed) return;
     busy = true;
     error = null;
+    failure = null;
     _changed();
     try {
       await action();
     } on Object catch (e) {
+      failure = e is ApiException ? e : null;
       conflict = e is ApiException && e.status == 409;
       error = conflict
           ? '다른 곳에서 대화나 프로필이 변경됐어요. 입력 내용을 유지했으니 최신 상태를 확인해 주세요.'
@@ -285,6 +288,20 @@ class InterviewController extends ChangeNotifier {
       await _persist();
       await _perform();
     });
+  }
+
+  /// N02 may save a reviewed draft through the profile API when the original
+  /// interview's profile version is obsolete. It does not confirm that interview.
+  Future<void> finishProfileSave(ProfileData profile) async {
+    await store.clear();
+    savedProfile = profile;
+    view = null;
+    pending = null;
+    conflict = false;
+    failure = null;
+    error = null;
+    _loaded = false;
+    _changed();
   }
 
   Future<void> retry() => _run(() async {
