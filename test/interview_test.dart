@@ -78,7 +78,7 @@ class PreviewSpy extends LocalInterviewRepository {
     Map<String, dynamic> body,
   ) async {
     lastBody = body;
-    return {...await super.preview(id, body), 'fields': <String, dynamic>{}};
+    return super.preview(id, body);
   }
 }
 

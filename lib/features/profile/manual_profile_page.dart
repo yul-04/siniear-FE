@@ -269,7 +269,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
       }
       return;
     }
-    if (!_dirty && !widget.repository.requiresSave) {
+    if (!_dirty) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('변경된 내용이 없어요.')));
