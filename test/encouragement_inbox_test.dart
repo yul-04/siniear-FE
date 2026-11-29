@@ -145,7 +145,7 @@ void main() {
         expect(t.getSize(link), const Size(352, 88));
         final qr = find.widgetWithText(SiniearButton, 'QR로 공유');
         expect(t.getTopLeft(link).dy - t.getBottomLeft(qr).dy, 24);
-        expect(find.text('동호회 전체 태그 9개'), findsOneWidget);
+        expect(find.text('동호회 전체 태그 2개'), findsOneWidget);
         final arrow = find.descendant(
           of: link,
           matching: find.byType(SiniearRedesignSvg),
@@ -157,7 +157,7 @@ void main() {
         expect(t.getSize(arrow), const Size(24, 24));
         await t.tap(find.text('동호회에서 받은 응원'));
         await t.pumpAndSettle();
-        expect(inbox.calls, [(group, null)]);
+        expect(inbox.calls, [(group, null), (group, null)]);
         expect(find.text('이 동호회에서 받은 태그 2개'), findsOneWidget);
         expect(find.text('첫 번째 응원 문구'), findsOneWidget);
         expect(find.text('2026년 11월 30일'), findsOneWidget);

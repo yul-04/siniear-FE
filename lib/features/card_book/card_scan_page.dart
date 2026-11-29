@@ -127,7 +127,7 @@ class _CardScanPageState extends State<CardScanPage> {
           width: 288,
           height: 288,
           child: SvgPicture.asset(
-            'assets/icons/redesign/qr_scan_guide.svg',
+            'assets/icons/redesign/scan_guide.svg',
             width: 288,
             height: 288,
           ),

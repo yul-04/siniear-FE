@@ -41,6 +41,9 @@ class _GroupCardPageState extends State<GroupCardPage> {
   Uint8List? _badge, _photo;
   bool _loading = true, _loadingTitles = false;
   String? _error, _badgeError, _photoError, _titlesError;
+  int? _encouragementCount;
+  bool _loadingEncouragementCount = false;
+  String? _encouragementCountError;
   int _request = 0;
   Future<void>? _refreshing;
   bool _openedEditor = false;
@@ -122,9 +125,11 @@ class _GroupCardPageState extends State<GroupCardPage> {
     _load();
   }
 
-  Future<void> _load() =>
-      _refreshing ??= _fetch().whenComplete(() => _refreshing = null);
-  Future<void> _fetch() async {
+  Future<void> _load({bool refreshEncouragementCount = true}) =>
+      _refreshing ??= _fetch(
+        refreshEncouragementCount: refreshEncouragementCount,
+      ).whenComplete(() => _refreshing = null);
+  Future<void> _fetch({required bool refreshEncouragementCount}) async {
     setState(() {
       _loading = true;
       _error = null;
@@ -152,7 +157,12 @@ class _GroupCardPageState extends State<GroupCardPage> {
         _selected = selected;
         _loading = false;
       });
-      if (selected != null) await _extras(selected);
+      if (selected != null) {
+        await _extras(
+          selected,
+          refreshEncouragementCount: refreshEncouragementCount,
+        );
+      }
       if (mounted &&
           selected != null &&
           widget.openEditorOnStart &&
@@ -178,9 +188,48 @@ class _GroupCardPageState extends State<GroupCardPage> {
     if (mounted && request == _request) setState(action);
   }
 
-  Future<void> _extras(GroupCardData card) async {
+  EncouragementInboxRepository? get _encouragementRepository {
+    final source = widget.repository;
+    return widget.encouragementInboxRepository ??
+        (source is ApiGroupCardRepository
+            ? ApiEncouragementInboxRepository(source.api)
+            : null);
+  }
+
+  Future<void> _loadEncouragementCount(GroupCardData card, int request) async {
+    if (_loadingEncouragementCount) return;
+    final repo = _encouragementRepository;
+    if (repo == null) return;
+    final account = repo.account;
+    _update(request, () {
+      _loadingEncouragementCount = true;
+      _encouragementCountError = null;
+    });
+    try {
+      final data = await repo.load(card.groupId);
+      if (account != repo.account) throw const ApiException('로그인 계정이 변경됐어요.');
+      _update(request, () => _encouragementCount = data.totalCount);
+    } catch (_) {
+      _update(request, () {
+        _encouragementCount = null;
+        _encouragementCountError = '받은 태그 수를 불러오지 못했어요';
+      });
+    } finally {
+      _update(request, () => _loadingEncouragementCount = false);
+    }
+  }
+
+  Future<void> _extras(
+    GroupCardData card, {
+    bool refreshEncouragementCount = true,
+  }) async {
     final request = ++_request;
     setState(() {
+      if (refreshEncouragementCount || _selected?.id != card.id) {
+        _encouragementCount = null;
+        _encouragementCountError = null;
+      }
+      _loadingEncouragementCount = false;
       _selected = card;
       _badge = null;
       _photo = null;
@@ -191,6 +240,7 @@ class _GroupCardPageState extends State<GroupCardPage> {
       _loadingTitles = true;
     });
     await Future.wait([
+      if (refreshEncouragementCount) _loadEncouragementCount(card, request),
       (() async {
         try {
           final titles = await widget.repository.titles(card);
@@ -382,12 +432,8 @@ class _GroupCardPageState extends State<GroupCardPage> {
   }
 
   Future<void> _encouragements(GroupCardData card) async {
-    final source = widget.repository;
-    final repo =
-        widget.encouragementInboxRepository ??
-        (source is ApiGroupCardRepository
-            ? ApiEncouragementInboxRepository(source.api)
-            : null);
+    final repo = _encouragementRepository;
+    final account = repo?.account;
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -396,8 +442,19 @@ class _GroupCardPageState extends State<GroupCardPage> {
           repository: repo,
           groupId: card.groupId,
           card: _front(card),
+          onCountChanged: (total) {
+            if (mounted &&
+                _selected?.id == card.id &&
+                repo?.account == account) {
+              setState(() {
+                _encouragementCount = total;
+                _encouragementCountError = null;
+                _loadingEncouragementCount = false;
+              });
+            }
+          },
           refreshCard: () async {
-            await _load();
+            await _load(refreshEncouragementCount: false);
             final fresh = _selected;
             if (!mounted ||
                 fresh == null ||
@@ -541,9 +598,21 @@ class _GroupCardPageState extends State<GroupCardPage> {
                       SiniearCardLink(
                         key: const ValueKey('group-card-encouragements'),
                         label: '동호회에서 받은 응원',
-                        help: '동호회 전체 태그 9개',
+                        help: _loadingEncouragementCount
+                            ? '받은 태그 불러오는 중'
+                            : _encouragementCountError ??
+                                  (_encouragementCount == null
+                                      ? '받은 태그 수 확인하기'
+                                      : '동호회 전체 태그 $_encouragementCount개'),
                         onTap: () => _encouragements(card),
                       ),
+                      if (_encouragementCountError != null)
+                        TextButton(
+                          onPressed: _loadingEncouragementCount
+                              ? null
+                              : () => _loadEncouragementCount(card, _request),
+                          child: const Text('받은 태그 수 다시 불러오기'),
+                        ),
                       const SizedBox(height: 24),
                       KeyedSubtree(
                         key: _titlesAnchor,

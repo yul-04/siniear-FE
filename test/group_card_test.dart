@@ -19,6 +19,8 @@ import 'package:siniear_fe/features/profile/group_card_repository.dart';
 import 'package:siniear_fe/features/profile/profile_page.dart';
 import 'package:siniear_fe/features/profile/personal_card_page.dart';
 import 'package:siniear_fe/features/home/member_home_page.dart';
+import 'package:siniear_fe/features/meetings/encouragement_repository.dart'
+    show encouragementTags;
 import 'package:siniear_fe/app.dart';
 
 class DelayedTitles extends LocalGroupCardRepository {
@@ -481,6 +483,15 @@ void main() {
                   },
                 ],
                 'next_cursor': null,
+              };
+            } else if (request.url.path.endsWith('/encouragements')) {
+              data = {
+                'items': [],
+                'next_cursor': null,
+                'tag_counts': [
+                  for (final tag in encouragementTags.keys)
+                    {'tag': tag, 'count': 0},
+                ],
               };
             } else if (request.url.path.endsWith('/titles')) {
               data = {

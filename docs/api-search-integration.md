@@ -23,15 +23,16 @@ openapi.json을 기준으로 한다. 서버 배포나 가상 데이터 변경은
   오류를 검색 결과 없음으로 표시하지 않는다.
 - 동호회 카드는 상세 GET으로 최신 my_membership_status를 확인한다. member/owner일 때만
   해당 group_id의 일정을 조회한다. 목록과 상세는 기존 실제 ID를 사용한다.
-- 가입 동호회 일정·모임 작성 경로는 **가입 동호회 모임 보기**로 유지한다.
-  가입·승인·탈퇴 API의 새 구현은 이번 변경에 포함하지 않는다.
+- 동호회 탐색 탭에 가입 승인된 소속의 필터·일정을 바로 표시한다.
+  ‘가입 동호회 모임 보기’ 중간 버튼은 제거했다. 가입·운영 기능은 아래 연결 내역과
+  [동호회 운영 문서](club-management.md)를 참고한다.
 
 ## 2026-11-28 가입 신청·모임 댓글·챗봇 추천 연결
 
 - 동호회 상세의 가입 신청은 POST `/api/groups/{group_id}/join-requests`를 본문 없이 호출한다.
   계정·동호회별 Idempotency-Key를 유지하고 불확실한 실패 재시도에도 같은 키를 사용한다.
   응답의 group_id/senior_id/status를 확인한 뒤 pending/approved 상태를 반영한다.
-  실패를 승인 대기로 표시하지 않으며, 승인·거절·탈퇴 관리 기능은 이번 범위가 아니다.
+  실패를 승인 대기로 표시하지 않는다. 승인·거절·회원 관리는 별도 운영 화면에서 처리한다.
 - 일정 댓글은 GET/POST `/api/meetings/{meeting_id}/comments`, 답글은 GET/POST
   `/api/comments/{comment_id}/replies`, 수정/삭제는 PATCH/DELETE `/api/comments/{comment_id}`를 사용한다.
   목록 페이지를 모두 읽고 원댓글과 답글의 실제 ID·부모 ID·작성자 표시 이름을 사용한다.

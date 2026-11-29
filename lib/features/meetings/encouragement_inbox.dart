@@ -49,6 +49,7 @@ class EncouragementInboxData {
   late final List<Map<String, dynamic>> items;
   late final Map<String, int> counts;
   late final String? nextCursor;
+  int get totalCount => counts.values.fold<int>(0, (sum, count) => sum + count);
 }
 
 abstract class EncouragementInboxRepository {
@@ -92,6 +93,7 @@ class EncouragementInboxPage extends StatefulWidget {
     this.title = '내 명함의 응원',
     this.backLabel = '내 동호회 명함으로',
     this.onBack,
+    this.onCountChanged,
   });
   final EncouragementInboxRepository? repository;
   final String groupId;
@@ -99,6 +101,7 @@ class EncouragementInboxPage extends StatefulWidget {
   final Future<Widget> Function()? refreshCard;
   final String title, backLabel;
   final VoidCallback? onBack;
+  final ValueChanged<int>? onCountChanged;
   @override
   State<EncouragementInboxPage> createState() => _EncouragementInboxPageState();
 }
@@ -173,6 +176,7 @@ class _EncouragementInboxPageState extends State<EncouragementInboxPage> {
         }
         _retryReset = false;
       });
+      widget.onCountChanged?.call(data.totalCount);
     } catch (e) {
       if (mounted) {
         setState(() {

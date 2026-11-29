@@ -7,7 +7,7 @@ LocalGroupCardRepository qrPreviewGroups() => LocalGroupCardRepository(
       GroupCardData(
         card.values,
         badgeAsset: card.hasBadge
-            ? 'assets/cards/qr-group-badge-preview.svg'
+            ? 'assets/cards/group-badge-preview-48.svg'
             : null,
       ),
   ],
