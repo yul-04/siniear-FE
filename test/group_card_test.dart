@@ -174,7 +174,7 @@ void main() {
         expect(t.getTopLeft(find.byType(SiniearGroupCardBack)).dy, 528);
         expect(
           t.getTopLeft(find.byKey(const ValueKey('group-card-titles'))).dy,
-          912,
+          1024,
         );
         expect(
           t.getSize(find.byKey(const ValueKey('group-card-titles'))),
@@ -256,6 +256,12 @@ void main() {
       await t.tap(find.text('모임 소속 명함'));
       await t.pumpAndSettle();
       expect(find.byType(GroupCardPage), findsOneWidget);
+      await t.scrollUntilVisible(
+        find.text('개인 명함 보기'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await t.pumpAndSettle();
       await t.tap(find.text('개인 명함 보기'));
       await t.pumpAndSettle();
       expect(find.byType(PersonalCardPage), findsOneWidget);

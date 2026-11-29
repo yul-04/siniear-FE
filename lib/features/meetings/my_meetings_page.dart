@@ -10,6 +10,8 @@ import 'meeting_draft.dart';
 import 'meeting_repository.dart';
 import 'meeting_detail_page.dart';
 import 'meeting_navigation.dart';
+import 'encouragement_page.dart';
+import 'encouragement_repository.dart';
 
 enum MyMeetingTab { confirmed, past, canceled }
 
@@ -20,11 +22,19 @@ class MyMeetingsPage extends StatefulWidget {
     this.initialTab = MyMeetingTab.confirmed,
     this.initialDate,
     this.today,
+    this.reviewedMeetingIds = const {},
+    this.onWriteReview,
+    this.encouragementRepository,
+    this.encouragementStore,
   });
   final MeetingRepository repository;
   final MyMeetingTab initialTab;
   final DateTime? initialDate;
   final DateTime? today;
+  final Set<String> reviewedMeetingIds;
+  final ValueChanged<MeetingDetail>? onWriteReview;
+  final EncouragementRepository? encouragementRepository;
+  final EncouragementStore? encouragementStore;
   @override
   State<MyMeetingsPage> createState() => _MyMeetingsPageState();
 }
@@ -33,6 +43,45 @@ class _MyMeetingsPageState extends State<MyMeetingsPage> {
   late MyMeetingTab _tab = widget.initialTab;
   late final DateTime _today = widget.today ?? koreaNow();
   late DateTime _selectedDate = widget.initialDate ?? _today;
+  final _completedReviews = <String>{};
+  Future<void> _writeReview(MeetingDetail meeting) async {
+    if (widget.onWriteReview != null) {
+      widget.onWriteReview!(meeting);
+      return;
+    }
+    final meetingRepo = widget.repository;
+    final repo =
+        widget.encouragementRepository ??
+        (meetingRepo is ApiMeetingRepository
+            ? ApiEncouragementRepository(meetingRepo.api)
+            : null);
+    if (repo == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('응원 후기는 서버에 로그인한 뒤 사용할 수 있어요.')),
+      );
+      return;
+    }
+    final completed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/meetings/encouragement'),
+        builder: (_) => EncouragementPage(
+          meeting: meeting,
+          repository: repo,
+          store:
+              widget.encouragementStore ??
+              SecureEncouragementStore(repo.account),
+          now: widget.today == null ? null : () => widget.today!,
+        ),
+      ),
+    );
+    if (mounted && completed == true) {
+      setState(() {
+        _completedReviews.add(meeting.id);
+      });
+    }
+  }
+
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
   Future<void> _open(MeetingDetail meeting) async {
@@ -61,6 +110,41 @@ class _MyMeetingsPageState extends State<MyMeetingsPage> {
     if (mounted) setState(() {});
   }
 
+  Widget _reviewAction(MeetingDetail meeting) {
+    final completed =
+        widget.reviewedMeetingIds.contains(meeting.id) ||
+        _completedReviews.contains(meeting.id);
+    return KeyedSubtree(
+      key: ValueKey('meeting-review-${meeting.id}'),
+      child: completed
+          ? Semantics(
+              button: true,
+              enabled: false,
+              child: Opacity(
+                opacity: .7,
+                child: SiniearSurface(
+                  color: SiniearColors.tint,
+                  minHeight: 56,
+                  padding: const EdgeInsets.all(8),
+                  child: const Center(
+                    child: Text(
+                      '후기 작성 완료',
+                      style: SiniearTypography.formMedium,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : SiniearButton(
+              label: '응원 후기 남기기',
+              formTypography: true,
+              variant: SiniearButtonVariant.secondary,
+              borderColor: SiniearColors.border,
+              onPressed: () => _writeReview(meeting),
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final rows =
@@ -78,11 +162,12 @@ class _MyMeetingsPageState extends State<MyMeetingsPage> {
                   !row.meeting.endAt!.isAfter(_today));
           return row.registration == MeetingRegistration.confirmed &&
               (_tab == MyMeetingTab.past ? past : !past);
-        }).toList()..sort(
-          (a, b) => (a.meeting.startAt ?? _selectedDate).compareTo(
+        }).toList()..sort((a, b) {
+          final order = (a.meeting.startAt ?? _selectedDate).compareTo(
             b.meeting.startAt ?? _selectedDate,
-          ),
-        );
+          );
+          return _tab == MyMeetingTab.past ? -order : order;
+        });
     final confirmed = _tab == MyMeetingTab.confirmed;
     final dayRows = confirmed
         ? rows
@@ -141,12 +226,9 @@ class _MyMeetingsPageState extends State<MyMeetingsPage> {
                     '${_selectedDate.day}일 ${const ['월', '화', '수', '목', '금', '토', '일'][_selectedDate.weekday - 1]}요일${_sameDay(_selectedDate, _today) ? ' · 오늘' : ''}',
                     style: SiniearTypography.medium,
                   ),
-                ] else ...[
+                ] else if (_tab == MyMeetingTab.canceled) ...[
                   const SizedBox(height: 24),
-                  Text(
-                    _tab == MyMeetingTab.past ? '지난 모임 일정' : '취소된 참가 신청',
-                    style: SiniearTypography.formMedium,
-                  ),
+                  Text('취소된 참가 신청', style: SiniearTypography.formMedium),
                 ],
                 const SizedBox(height: 16),
                 if (!confirmed && dayRows.isEmpty)
@@ -171,7 +253,8 @@ class _MyMeetingsPageState extends State<MyMeetingsPage> {
                           ? SiniearColors.soft
                           : SiniearColors.background,
                       bordered: _tab != MyMeetingTab.canceled,
-                      minHeight: 176,
+                      key: ValueKey('meeting-history-${row.meeting.id}'),
+                      minHeight: _tab == MyMeetingTab.past ? 160 : 176,
                       onTap: () => _open(row.meeting),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -181,8 +264,12 @@ class _MyMeetingsPageState extends State<MyMeetingsPage> {
                                 ? (row.meeting.status == 'canceled'
                                       ? '모임 취소됨'
                                       : '신청 취소됨')
-                                : '지난 일정',
-                            style: SiniearTypography.formRegular,
+                                : '${row.meeting.clubName ?? '번개모임'} | 종료',
+                            style: SiniearTypography.formRegular.copyWith(
+                              color: _tab == MyMeetingTab.past
+                                  ? SiniearColors.navInactive
+                                  : SiniearColors.text,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -191,7 +278,10 @@ class _MyMeetingsPageState extends State<MyMeetingsPage> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            row.meeting.when,
+                            _tab == MyMeetingTab.past &&
+                                    row.meeting.startAt != null
+                                ? '${row.meeting.startAt!.year}년 ${row.meeting.startAt!.month}월 ${row.meeting.startAt!.day}일 ${meetingTimeLabel(row.meeting.startAt!)}'
+                                : row.meeting.when,
                             style: SiniearTypography.formRegular,
                           ),
                           const SizedBox(height: 8),
@@ -202,6 +292,10 @@ class _MyMeetingsPageState extends State<MyMeetingsPage> {
                         ],
                       ),
                     ),
+                  if (_tab == MyMeetingTab.past) ...[
+                    const SizedBox(height: 8),
+                    _reviewAction(row.meeting),
+                  ],
                   const SizedBox(height: 16),
                 ],
               ],

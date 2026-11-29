@@ -30,6 +30,7 @@ import '../features/meetings/meeting_data.dart';
 import '../features/meetings/meeting_draft.dart';
 import '../features/meetings/meeting_redesign_preview.dart';
 import 'previews/core_controls_preview.dart';
+import 'previews/encouragement_preview.dart';
 
 Widget _standalone(Widget home) => MaterialApp(
   debugShowCheckedModeBanner: false,
@@ -100,7 +101,15 @@ Future<Widget> buildPreviewApp({
   bool components = const bool.fromEnvironment('REDESIGN_PREVIEW'),
   bool coreControls = const bool.fromEnvironment('CORE_CONTROLS_PREVIEW'),
   bool leader = const bool.fromEnvironment('DEMO_CLUB_LEADER'),
+  bool encouragement = const bool.fromEnvironment('ENCOURAGEMENT_PREVIEW'),
 }) async {
+  if (encouragement) return _standalone(encouragementPreview());
+  if (profileScreen == 'R05') return _standalone(encouragementInboxPreview());
+  if (['R07', 'R07-B'].contains(profileScreen)) {
+    return _standalone(
+      memberEncouragementPreview(empty: profileScreen == 'R07-B'),
+    );
+  }
   if (clubManagementScreens.containsKey(clubScreen)) {
     return ClubManagementPreviewApp(screen: clubScreen);
   }

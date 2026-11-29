@@ -11,6 +11,7 @@ import 'club_badge_repository.dart';
 import 'club_management_page.dart';
 import 'club_management_repository.dart';
 import 'club_account_scope.dart';
+import '../meetings/member_encouragements.dart';
 
 enum ClubDetailStatus { visitor, pending, member, leader }
 
@@ -272,6 +273,26 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
                 ),
                 const SizedBox(height: 24),
                 if (approved) ...[
+                  SiniearCardLink(
+                    label: '회원이 받은 응원',
+                    help: '회원 선택 후 받은 응원을 확인해요',
+                    onTap: () => Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                        settings: const RouteSettings(
+                          name: '/groups/member-encouragements',
+                        ),
+                        builder: (_) => MemberEncouragementsPage(
+                          groupId: club.id,
+                          groupName: club.name,
+                          repository: remote == null
+                              ? null
+                              : ApiMemberEncouragementRepository(remote.api),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
                   const Text('동호회 모임 일정', style: SiniearTypography.formMedium),
                   const SizedBox(height: 16),
                   if (meetings.isEmpty)

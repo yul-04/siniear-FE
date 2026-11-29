@@ -9,6 +9,7 @@ import 'group_card_repository.dart';
 import 'group_card_edit_page.dart';
 import 'new_title_dialog.dart';
 import '../card_book/card_qr_page.dart';
+import '../meetings/encouragement_inbox.dart';
 
 /// N04/N08 share this screen; the selected group's badge determines the artwork.
 class GroupCardPage extends StatefulWidget {
@@ -20,6 +21,7 @@ class GroupCardPage extends StatefulWidget {
     this.now,
     this.openEditorOnStart = false,
     this.newTitleNotice,
+    this.encouragementInboxRepository,
   });
   final GroupCardRepository repository;
   final String? initialGroupId;
@@ -27,6 +29,7 @@ class GroupCardPage extends StatefulWidget {
   final DateTime Function()? now;
   final bool openEditorOnStart;
   final NewTitleNotice? newTitleNotice;
+  final EncouragementInboxRepository? encouragementInboxRepository;
   @override
   State<GroupCardPage> createState() => _GroupCardPageState();
 }
@@ -346,10 +349,75 @@ class _GroupCardPageState extends State<GroupCardPage> {
       ],
     ),
   );
+
+  Widget _front(GroupCardData card) {
+    final title = card.titleFor(_titles);
+    return SiniearGroupCard(
+      group: card.groupName,
+      displayName: card.name,
+      membership: card.membershipLabel((widget.now ?? koreaNow)()),
+      activityTitle: title.label,
+      activityTier: title.tier?.name,
+      badgeImage: _badge == null ? null : MemoryImage(_badge!),
+      badge: card.badgeAsset == null
+          ? null
+          : SvgPicture.asset(
+              card.badgeAsset!,
+              width: 56,
+              height: 56,
+              excludeFromSemantics: true,
+            ),
+      showAvatar: card.has('avatar_key') || card.has('photo_url'),
+      avatarImage: _photo == null ? null : MemoryImage(_photo!),
+      avatar: _photo == null && card.text('avatar_key') == 'leaf'
+          ? FittedBox(
+              child: SvgPicture.asset(
+                'assets/icons/meeting_leaf.svg',
+                width: 64,
+                height: 64,
+              ),
+            )
+          : null,
+    );
+  }
+
+  Future<void> _encouragements(GroupCardData card) async {
+    final source = widget.repository;
+    final repo =
+        widget.encouragementInboxRepository ??
+        (source is ApiGroupCardRepository
+            ? ApiEncouragementInboxRepository(source.api)
+            : null);
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/group-card/encouragements'),
+        builder: (_) => EncouragementInboxPage(
+          repository: repo,
+          groupId: card.groupId,
+          card: _front(card),
+          refreshCard: () async {
+            await _load();
+            final fresh = _selected;
+            if (!mounted ||
+                fresh == null ||
+                fresh.groupId != card.groupId ||
+                _error != null ||
+                _badgeError != null ||
+                _photoError != null ||
+                _titlesError != null) {
+              throw const ApiException('현재 소속 명함을 다시 확인해 주세요.');
+            }
+            return _front(fresh);
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final card = _selected;
-    final title = card?.titleFor(_titles);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: Colors.transparent,
@@ -444,41 +512,7 @@ class _GroupCardPageState extends State<GroupCardPage> {
                         onPressed: _choose,
                       ),
                       const SizedBox(height: 24),
-                      SiniearGroupCard(
-                        group: card.groupName,
-                        displayName: card.name,
-                        membership: card.membershipLabel(
-                          (widget.now ?? koreaNow)(),
-                        ),
-                        activityTitle: title!.label,
-                        activityTier: title.tier?.name,
-                        badgeImage: _badge == null
-                            ? null
-                            : MemoryImage(_badge!),
-                        badge: card.badgeAsset == null
-                            ? null
-                            : SvgPicture.asset(
-                                card.badgeAsset!,
-                                width: 56,
-                                height: 56,
-                                excludeFromSemantics: true,
-                              ),
-                        showAvatar:
-                            card.has('avatar_key') || card.has('photo_url'),
-                        avatarImage: _photo == null
-                            ? null
-                            : MemoryImage(_photo!),
-                        avatar:
-                            _photo == null && card.text('avatar_key') == 'leaf'
-                            ? FittedBox(
-                                child: SvgPicture.asset(
-                                  'assets/icons/meeting_leaf.svg',
-                                  width: 64,
-                                  height: 64,
-                                ),
-                              )
-                            : null,
-                      ),
+                      _front(card),
                       if (_badgeError != null || _photoError != null)
                         TextButton(
                           onPressed: () => _extras(card),
@@ -502,6 +536,13 @@ class _GroupCardPageState extends State<GroupCardPage> {
                         variant: SiniearButtonVariant.secondary,
                         borderColor: SiniearColors.primary,
                         onPressed: () => openCardQr(context, cardId: card.id),
+                      ),
+                      const SizedBox(height: 24),
+                      SiniearCardLink(
+                        key: const ValueKey('group-card-encouragements'),
+                        label: '동호회에서 받은 응원',
+                        help: '동호회 전체 태그 9개',
+                        onTap: () => _encouragements(card),
                       ),
                       const SizedBox(height: 24),
                       KeyedSubtree(
