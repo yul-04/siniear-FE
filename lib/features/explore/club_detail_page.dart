@@ -40,6 +40,7 @@ class ClubDetailPage extends StatefulWidget {
     this.repository,
     this.onJoinRequested,
     this.badgeRepository,
+    this.backLabel,
   });
   final ClubMembership club;
   final ClubDetailStatus status;
@@ -47,6 +48,7 @@ class ClubDetailPage extends StatefulWidget {
   final MeetingRepository? repository;
   final VoidCallback? onJoinRequested;
   final ClubBadgeRepository? badgeRepository;
+  final String? backLabel;
   @override
   State<ClubDetailPage> createState() => _ClubDetailPageState();
 }
@@ -204,9 +206,10 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
                     onPressed: () => Navigator.maybePop(context),
                     icon: const Icon(Icons.chevron_left, size: 12),
                     label: Text(
-                      _status == ClubDetailStatus.leader
-                          ? '동호회 탐색으로 돌아가기'
-                          : '동호회 검색으로 돌아가기',
+                      widget.backLabel ??
+                          (_status == ClubDetailStatus.leader
+                              ? '동호회 탐색으로 돌아가기'
+                              : '동호회 검색으로 돌아가기'),
                     ),
                     style: TextButton.styleFrom(
                       foregroundColor: SiniearColors.text,

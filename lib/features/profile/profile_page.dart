@@ -17,6 +17,9 @@ import 'interview_page.dart';
 import 'group_recommendations.dart';
 import '../../api/api_meeting_repository.dart';
 import '../meetings/meeting_repository.dart';
+import '../explore/club_account_scope.dart';
+import '../explore/club_meetings_data.dart';
+import 'profile_clubs_section.dart';
 
 /// N01: profile overview. N02 shares the first-profile editor and API contract.
 class ProfilePage extends StatefulWidget {
@@ -47,6 +50,7 @@ class _ProfilePageState extends State<ProfilePage> {
   String? _error, _photoError;
   bool _loading = true, _editing = false;
   Future<void>? _refreshing;
+  int _clubsRefresh = 0;
   late final _chat =
       widget.interview ??
       InterviewController(
@@ -118,6 +122,7 @@ class _ProfilePageState extends State<ProfilePage> {
       if (!mounted) return;
       setState(() {
         _data = data;
+        _clubsRefresh++;
         _photo = null;
         _photoError = null;
       });
@@ -382,6 +387,17 @@ class _ProfilePageState extends State<ProfilePage> {
                         label: '모임 소속 명함',
                         help: widget.groupCardHelp,
                         onTap: _openGroupCard,
+                      ),
+                      const SizedBox(height: 24),
+                      ProfileClubsSection(
+                        key: ValueKey(_clubsRefresh),
+                        repository: MeetingRepositoryScope.maybeOf(context),
+                        data:
+                            ClubAccountScope.maybeOf(context) ??
+                            const ClubMeetingsData(
+                              memberships: [],
+                              meetings: [],
+                            ),
                       ),
                     ],
                   ],

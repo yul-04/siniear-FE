@@ -283,6 +283,71 @@ void main() {
     },
   );
   testWidgets(
+    'A server validation rejection during removal keeps the registered badge and never claims deletion',
+    (t) async {
+      screen(t);
+      final calls = <http.Request>[];
+      final api = ApiClient(
+        config,
+        client: MockClient((request) async {
+          calls.add(request);
+          if (request.method == 'PATCH') {
+            expect(request.url.path, '/api/groups/walking');
+            expect(jsonDecode(request.body), {'badge_id': null});
+            return response({
+              'error': {
+                'code': 'VALIDATION_ERROR',
+                'message': '입력 필드와 형식을 다시 확인해 주세요.',
+              },
+            }, 422);
+          }
+          expect(request.method, 'GET');
+          if (request.url.path == '/api/groups/walking/badge') {
+            return http.Response.bytes(
+              png,
+              200,
+              headers: {'content-type': 'image/jpeg'},
+            );
+          }
+          if (request.url.path == '/api/me/memberships') {
+            return response({'items': [], 'next_cursor': null});
+          }
+          expect(request.url.path, '/api/groups/walking');
+          return response(group(badge: true));
+        }),
+      );
+      addTearDown(api.close);
+      final repo = ApiClubBadgeRepository(api, 'walking');
+      await t.pumpWidget(
+        MaterialApp(
+          theme: SiniearTheme.light,
+          home: ClubBadgePage(repository: repo, pickImage: () async => null),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('이미지 삭제'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('삭제'));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(
+        find.text('입력 필드와 형식을 다시 확인해 주세요.'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('입력 필드와 형식을 다시 확인해 주세요.'), findsOneWidget);
+      expect(find.text('배지를 삭제했어요.'), findsNothing);
+      expect((await repo.load()).hasBadge, isTrue);
+      expect(calls.where((request) => request.method == 'PATCH'), hasLength(1));
+      expect(
+        calls.where(
+          (request) => request.method == 'POST' || request.method == 'DELETE',
+        ),
+        isEmpty,
+      );
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets(
     'Non-owner is blocked before any image upload or preview request',
     (t) async {
       screen(t);

@@ -45,6 +45,39 @@ Idempotency-Key는 없다. 응답 유실/서버 오류 등 결과가 불확실�
 하지 않고 **현재 배지 확인**을 제공한다. 현재 서버 배지를 읽을 때 선택 중인 초안 교체를 확인한다.
 GroupResponse에는 badge_id/버전이 없어 동일 URL만으로 특정 업로드의 연결 성공을 추정하지 않는다.
 
+### 2026-11-29 배지 삭제 검증 충돌
+
+공개 백엔드 main의 `GroupPatch`는 `badge_id: UUID | None`을 선언하지만,
+상속한 `app/core/schemas.py`의 `Patch.nonempty`가 명시적인 null을 모두 거절한다.
+따라서 프론트의 `PATCH /api/groups/{id}` 본문 `{"badge_id": null}`이 저장 처리 전에 422로 거절된다.
+프론트는 기존 배지를 유지하고 실패를 표시한다. 빈 UUID·빈 문자열·가짜 이미지로 우회하지 않는다.
+
+백엔드에서는 `app/modules/groups/schemas.py`의 `GroupPatch`에 같은 이름의
+`nonempty` 모델 검증을 재정의해 badge_id만 null을 허용해야 한다.
+`from pydantic import ...`에 `model_validator`를 추가하고 다음 메서드를 GroupPatch 안에 둔다.
+
+```python
+@model_validator(mode="after")
+def nonempty(self):
+    if not self.model_fields_set or any(
+        getattr(self, key) is None
+        for key in self.model_fields_set - {"badge_id"}
+    ):
+        raise ValueError("Provide at least one field; only badge_id may be null")
+    return self
+```
+
+공통 Patch를 느슨하게 바꾸면 다른 수정 API 계약에도 영향을 주므로 GroupPatch에서만 예외를 둔다.
+검증 항목은 badge_id null 허용, 유효한 UUID 허용, 빈 본문·다른 필드의 null·잘못된 UUID 거절이다.
+회장 인증, 실제 PATCH 후 badge_url null 응답 및 배지 조회 404도 백엔드 통합 테스트로 확인해야 한다.
+위 제안은 백엔드 저장소에 적용·배포하지 않았다. 백엔드 수정 없이 앱만 바꿔서는 삭제할 수 없다.
+
+확인한 소스: [공통 Patch 검증](https://github.com/CreatePath/siniear-service/blob/cc741ccd45744c6ff8a4e31fda4d48d5053f3ba0/app/core/schemas.py),
+[GroupPatch](https://github.com/CreatePath/siniear-service/blob/cc741ccd45744c6ff8a4e31fda4d48d5053f3ba0/app/modules/groups/schemas.py),
+[배지 연결 수정 처리](https://github.com/CreatePath/siniear-service/blob/cc741ccd45744c6ff8a4e31fda4d48d5053f3ba0/app/modules/groups/service.py).
+같은 이름의 모델 검증을 재정의하면 상속 검증을 대체하는 동작은
+[Pydantic 문서](https://pydantic.dev/docs/validation/latest/concepts/validators/#model-validators)를 따른다.
+
 명함은 내 활성 membership의 card_id를 읽고 membership_id와 group_id가 일치하는 응답만 사용한다.
 공개 fields만 미리 보며, 사진이 공개된 경우에만 내 프로필 사진 API로 이미지 바이트를 읽는다.
 다른 회원 명함을 조회하거나 각 회원의 명함을 PATCH하지 않는다. 배지 반영은 서버 그룹 정보에 연결된다.

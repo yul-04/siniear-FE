@@ -148,6 +148,24 @@ Future<Widget> buildPreviewApp({
   );
   final clubs = leader
       ? ClubMeetingsData.leaderSample
+      : profileScreen == 'N01'
+      ? const ClubMeetingsData(
+          memberships: [
+            ClubMembership(
+              id: 'walking',
+              name: '동작구 걷기 동호회',
+              filterLabel: '걷기 동호회',
+              role: ClubRole.leader,
+            ),
+            ClubMembership(
+              id: 'workshop',
+              name: '우리동네 공작소',
+              filterLabel: '공작소',
+              interest: '목공',
+            ),
+          ],
+          meetings: [],
+        )
       : ClubMeetingsData.sample;
   final tomorrow = koreaNow().add(const Duration(days: 1));
   final start = DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 10);

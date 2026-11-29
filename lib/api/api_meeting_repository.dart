@@ -175,6 +175,13 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
     );
   }
 
+  Future<void> refreshGroups() async {
+    final rows = await api.all('groups');
+    if (_disposed) return;
+    groups = rows;
+    _changed();
+  }
+
   Future<void> _refreshIndex() async {
     final rows = await Future.wait([
       api.all('groups'),

@@ -45,6 +45,7 @@ class ClubManagementPage extends StatefulWidget {
     this.processedTab = false,
     this.initialNotice,
     this.preview = false,
+    this.manageBackLabel = '동호회로 돌아가기',
   });
   final ClubManagementRepository repository;
   final String? groupId;
@@ -53,6 +54,7 @@ class ClubManagementPage extends StatefulWidget {
   final ClubManagementStage initialStage;
   final bool processedTab, preview;
   final String? initialNotice;
+  final String manageBackLabel;
   @override
   State<ClubManagementPage> createState() => _ClubManagementPageState();
 }
@@ -544,7 +546,7 @@ class _ClubManagementPageState extends State<ClubManagementPage> {
   }
 
   (String, String) get _heading => switch (_stage) {
-    ClubManagementStage.manage => ('동호회로 돌아가기', '동호회 관리'),
+    ClubManagementStage.manage => (widget.manageBackLabel, '동호회 관리'),
     ClubManagementStage.applications => ('동호회 관리로 돌아가기', '가입 신청 관리'),
     ClubManagementStage.approve => ('가입 신청 목록으로', '가입 승인'),
     ClubManagementStage.reject => ('가입 신청 목록으로', '가입 거절'),
@@ -879,7 +881,11 @@ class _ClubManagementPageState extends State<ClubManagementPage> {
   }
 
   Widget _footer() => switch (_stage) {
-    ClubManagementStage.manage => _button('동호회로 돌아가기', _back, secondary: true),
+    ClubManagementStage.manage => _button(
+      widget.manageBackLabel,
+      _back,
+      secondary: true,
+    ),
     ClubManagementStage.applications => _button(
       '동호회 관리로',
       () => _go(ClubManagementStage.manage),
