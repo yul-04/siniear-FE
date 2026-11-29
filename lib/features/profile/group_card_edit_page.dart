@@ -229,9 +229,7 @@ class _GroupCardEditPageState extends State<GroupCardEditPage> {
   @override
   Widget build(BuildContext context) {
     final selected = _titles.where((t) => t.id == _title);
-    final title = selected.isNotEmpty
-        ? selected.first.displayLabel
-        : _card.titleLabelFor(_titles);
+    final title = selected.isNotEmpty ? selected.first : _card.title;
     return PopScope(
       canPop: _allowExit || (!_saving && _changes.isEmpty),
       onPopInvokedWithResult: (didPop, result) {
@@ -288,10 +286,8 @@ class _GroupCardEditPageState extends State<GroupCardEditPage> {
                     membership: _card.membershipLabel(
                       (widget.now ?? koreaNow)(),
                     ),
-                    ageGroup: _card.text('age_band').isEmpty
-                        ? null
-                        : _card.text('age_band'),
-                    activityTitle: title,
+                    activityTitle: title.label,
+                    activityTier: title.tier?.name,
                     badgeImage: _badge == null ? null : MemoryImage(_badge!),
                     badge: _card.badgeAsset == null
                         ? null

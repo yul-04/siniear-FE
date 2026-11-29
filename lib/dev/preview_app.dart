@@ -56,6 +56,35 @@ String _profileRoute(String code) => switch (code) {
   _ => '/',
 };
 
+LocalGroupCardRepository _gradedGroupCards() {
+  final source = LocalGroupCardRepository.preview();
+  return LocalGroupCardRepository(
+    cards: [
+      for (final card in source.cards)
+        GroupCardData({
+          ...card.values,
+          'selected_title_tier': 'gold',
+          'fields': {...card.values['fields'] as Map, 'title_tier': 'gold'},
+        }, badgeAsset: card.badgeAsset),
+    ],
+    awardedTitles: {
+      for (final entry in source.awardedTitles.entries)
+        entry.key: [
+          for (var i = 0; i < entry.value.length; i++)
+            GroupCardTitle(
+              entry.value[i].id,
+              entry.value[i].label,
+              tier: i == 0
+                  ? TitleTier.gold
+                  : i == 1
+                  ? TitleTier.silver
+                  : TitleTier.diamond,
+            ),
+        ],
+    },
+  );
+}
+
 /// Environment flags, sample accounts and review-only routes live here, rather
 /// than in the production entry point or application widget.
 Future<Widget> buildPreviewApp({
@@ -126,7 +155,7 @@ Future<Widget> buildPreviewApp({
           'O01',
           '001',
         ].contains(profileScreen)
-      ? LocalGroupCardRepository.preview()
+      ? _gradedGroupCards()
       : LocalGroupCardRepository();
   final book = ['N06', 'N06-B', 'N07'].contains(profileScreen)
       ? LocalCardBookRepository.preview()

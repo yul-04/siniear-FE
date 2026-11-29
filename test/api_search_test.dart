@@ -376,7 +376,8 @@ void main() {
       final saved = await repo.save(sample, {'selected_title_id': 'award'});
       expect(saved.selectedTitleTier, TitleTier.diamond);
       expect(saved.text('title'), '프로참석러');
-      expect(saved.titleLabel, '프로참석러 | 다이아몬드');
+      expect(saved.title.label, '프로참석러');
+      expect(saved.title.tier, TitleTier.diamond);
       expect(() => TitleTier.decode('unknown'), throwsA(isA<ApiException>()));
     },
   );

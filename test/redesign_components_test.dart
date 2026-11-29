@@ -279,7 +279,6 @@ void main() {
         const SiniearGroupCard(
           group: '우리동네 공작소',
           displayName: '햇살산책',
-          ageGroup: '60대',
           membership: '가입 1년차 · 2026.11.01 가입',
         ),
         const SiniearGroupCardBack(

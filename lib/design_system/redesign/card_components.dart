@@ -436,8 +436,8 @@ class SiniearGroupCard extends StatelessWidget {
     required this.group,
     required this.displayName,
     required this.membership,
-    this.ageGroup,
     this.activityTitle = '회원',
+    this.activityTier,
     this.badgeImage,
     this.badge,
     this.defaultBadge,
@@ -449,8 +449,8 @@ class SiniearGroupCard extends StatelessWidget {
   final String group;
   final String displayName;
   final String membership;
-  final String? ageGroup;
   final String activityTitle;
+  final String? activityTier;
   final ImageProvider? badgeImage;
   final Widget? badge;
   final Widget? defaultBadge;
@@ -496,28 +496,15 @@ class SiniearGroupCard extends StatelessWidget {
         width: 232,
         child: _cardText(displayName, name: true),
       ),
-      if (ageGroup != null)
-        Positioned(left: 32, top: 136, width: 40, child: _cardText(ageGroup!)),
       if (activityTitle.isNotEmpty)
         Positioned(
-          left: 80,
+          left: 32,
           top: 134,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 184),
-            child: Container(
-              height: 24,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: const BoxDecoration(
-                color: SiniearColors.tint,
-                borderRadius: SiniearRadii.control,
-              ),
-              child: Center(
-                widthFactor: 1,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: _cardText(activityTitle),
-                ),
-              ),
+            child: SiniearCardTitleBadge(
+              title: activityTitle,
+              tier: activityTier,
             ),
           ),
         ),
@@ -526,6 +513,48 @@ class SiniearGroupCard extends StatelessWidget {
       Positioned(left: 32, top: 164, width: 288, child: _cardText(membership)),
     ],
   );
+}
+
+/// Grade artwork and label are separate from the earned title on the card.
+class SiniearCardTitleBadge extends StatelessWidget {
+  const SiniearCardTitleBadge({super.key, required this.title, this.tier});
+  final String title;
+  final String? tier;
+  @override
+  Widget build(BuildContext context) {
+    final grade = switch (tier) {
+      'silver' => (SiniearRedesignIcon.titleSilver, '실버'),
+      'gold' => (SiniearRedesignIcon.titleGold, '골드'),
+      'diamond' => (SiniearRedesignIcon.titleDiamond, '다이아'),
+      _ => null,
+    };
+    return Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: const BoxDecoration(
+        color: SiniearColors.tint,
+        borderRadius: SiniearRadii.control,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: _cardText(title)),
+          if (grade != null) ...[
+            const SizedBox(width: 8),
+            SiniearRedesignSvg(grade.$1),
+            const SizedBox(width: 8),
+            Text(
+              grade.$2,
+              style: SiniearTypography.cardBody.copyWith(
+                color: SiniearColors.navInactive,
+                height: 1.2,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class SiniearGroupCardBack extends StatelessWidget {

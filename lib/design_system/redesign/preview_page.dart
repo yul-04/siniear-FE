@@ -146,7 +146,6 @@ class _RedesignPreviewPageState extends State<RedesignPreviewPage> {
               SiniearGroupCard(
                 group: '우리동네 공작소',
                 displayName: _name.text,
-                ageGroup: '60대',
                 activityTitle: _title,
                 membership: '가입 1년차 · 2026.11.01 가입',
               ),

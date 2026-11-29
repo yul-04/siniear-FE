@@ -474,10 +474,8 @@ class _ClubBadgePageState extends State<ClubBadgePage> {
                           membership: card.membershipLabel(
                             (widget.now ?? koreaNow)(),
                           ),
-                          ageGroup: card.text('age_band').isEmpty
-                              ? null
-                              : card.text('age_band'),
-                          activityTitle: card.titleLabel,
+                          activityTitle: card.title.label,
+                          activityTier: card.title.tier?.name,
                           defaultBadge: SvgPicture.asset(
                             'assets/cards/group-badge-default-m23.svg',
                             width: 56,

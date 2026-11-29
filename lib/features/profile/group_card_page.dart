@@ -349,6 +349,7 @@ class _GroupCardPageState extends State<GroupCardPage> {
   @override
   Widget build(BuildContext context) {
     final card = _selected;
+    final title = card?.titleFor(_titles);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: Colors.transparent,
@@ -449,10 +450,8 @@ class _GroupCardPageState extends State<GroupCardPage> {
                         membership: card.membershipLabel(
                           (widget.now ?? koreaNow)(),
                         ),
-                        ageGroup: card.text('age_band').isEmpty
-                            ? null
-                            : card.text('age_band'),
-                        activityTitle: card.titleLabelFor(_titles),
+                        activityTitle: title!.label,
+                        activityTier: title.tier?.name,
                         badgeImage: _badge == null
                             ? null
                             : MemoryImage(_badge!),

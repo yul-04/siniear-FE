@@ -38,11 +38,12 @@ class GroupCardData {
   String? get selectedTitleId => values['selected_title_id'] as String?;
   TitleTier? get selectedTitleTier =>
       TitleTier.decode(values['selected_title_tier'] as String?);
-  String get titleLabel {
-    final title = text('title');
-    return formatGroupCardTitle(
-      title,
-      title.isEmpty
+  GroupCardTitle get title {
+    final label = text('title');
+    return GroupCardTitle(
+      selectedTitleId ?? '',
+      label.isEmpty ? '회원' : label,
+      tier: label.isEmpty
           ? null
           : selectedTitleTier ??
                 TitleTier.decode(
@@ -51,9 +52,9 @@ class GroupCardData {
     );
   }
 
-  String titleLabelFor(Iterable<GroupCardTitle> earnedTitles) {
+  GroupCardTitle titleFor(Iterable<GroupCardTitle> earnedTitles) {
     final selected = earnedTitles.where((title) => title.id == selectedTitleId);
-    return selected.isNotEmpty ? selected.first.displayLabel : titleLabel;
+    return selected.isNotEmpty ? selected.first : title;
   }
 
   bool get hasBadge =>

@@ -411,7 +411,13 @@ void main() {
           t
               .widget<SiniearGroupCard>(find.byType(SiniearGroupCard))
               .activityTitle,
-          '프로참석러 | 골드',
+          '프로참석러',
+        );
+        expect(
+          t
+              .widget<SiniearGroupCard>(find.byType(SiniearGroupCard))
+              .activityTier,
+          'gold',
         );
         expect((await repo.load()).single.text('title'), isEmpty);
         expect((await repo.load()).single.version, card.version);
@@ -499,7 +505,7 @@ void main() {
           t
               .widget<SiniearGroupCard>(find.byType(SiniearGroupCard))
               .activityTitle,
-          alreadySelected ? '프로참석러 | 실버' : '회원',
+          alreadySelected ? '프로참석러' : '회원',
         );
         expect(find.text('선택됨 · 비공개'), findsNothing);
         await t.tap(find.text('모임 명함 꾸미기'));
@@ -510,7 +516,13 @@ void main() {
           t
               .widget<SiniearGroupCard>(find.byType(SiniearGroupCard))
               .activityTitle,
-          '프로참석러 | 실버',
+          '프로참석러',
+        );
+        expect(
+          t
+              .widget<SiniearGroupCard>(find.byType(SiniearGroupCard))
+              .activityTier,
+          'silver',
         );
         await t.tap(find.text('모임 명함 저장'));
         await t.pumpAndSettle();
@@ -520,7 +532,13 @@ void main() {
           t
               .widget<SiniearGroupCard>(find.byType(SiniearGroupCard))
               .activityTitle,
-          '프로참석러 | 실버',
+          '프로참석러',
+        );
+        expect(
+          t
+              .widget<SiniearGroupCard>(find.byType(SiniearGroupCard))
+              .activityTier,
+          'silver',
         );
         expect(find.text('선택됨 · 비공개'), findsNothing);
         expect(t.takeException(), isNull);

@@ -18,7 +18,10 @@ enum SiniearRedesignIcon {
   commentMenu('comment_menu', 24, 24),
   connection('connection', 48, 112),
   scanGuide('scan_guide', 288, 288),
-  savedCheck('saved_check', 64, 64);
+  savedCheck('saved_check', 64, 64),
+  titleSilver('title_tier_silver', 12, 12),
+  titleGold('title_tier_gold', 12, 12),
+  titleDiamond('title_tier_diamond', 12, 12);
 
   const SiniearRedesignIcon(this.asset, this.width, this.height);
   final String asset;
