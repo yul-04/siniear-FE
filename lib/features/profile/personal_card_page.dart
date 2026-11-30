@@ -93,7 +93,7 @@ class _PersonalCardPageState extends State<PersonalCardPage> {
               ? (profile.text('photo_id').isEmpty
                     ? null
                     : await widget.profiles.photo(profile.text('photo_id')))
-              : await widget.cards.photo(card);
+              : await widget.cards.photo(card, profile: profile);
           if (mounted) setState(() => _photo = bytes);
         } on Object {
           if (mounted) setState(() => _photoError = '사진을 불러오지 못했어요. 다시 불러오기');

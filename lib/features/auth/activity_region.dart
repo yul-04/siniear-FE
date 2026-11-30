@@ -45,8 +45,12 @@ abstract final class ActivityRegions {
     ActivityRegion('11740', '강동구'),
   ];
   static ActivityRegion? forCode(String code) {
+    // Meeting/search responses can contain a ten-digit neighborhood code.
+    final districtCode = RegExp(r'^\d{10}$').hasMatch(code)
+        ? code.substring(0, 5)
+        : code;
     for (final region in seoul) {
-      if (region.code == code) return region;
+      if (region.code == districtCode) return region;
     }
     return null;
   }

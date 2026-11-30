@@ -4,6 +4,7 @@ import '../features/explore/club_meetings_data.dart';
 import '../features/meetings/meeting_data.dart';
 import '../features/meetings/meeting_draft.dart';
 import '../features/meetings/meeting_repository.dart';
+import '../features/auth/activity_region.dart';
 import 'api_client.dart';
 
 DateTime apiKoreaTime(String value) {
@@ -59,8 +60,9 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
   bool get supportsComments => true;
   @override
   String get currentUserId => api.config.seniorId;
-  String regionLabel(String code) =>
-      code == api.config.regionCode ? api.config.regionLabel : '지역 $code';
+  String regionLabel(String code) => code == api.config.regionCode
+      ? api.config.regionLabel
+      : ActivityRegions.forCode(code)?.label ?? '지역 $code';
   Map<String, dynamic>? group(String? id) {
     for (final value in groups) {
       if (value['id'] == id) return value;

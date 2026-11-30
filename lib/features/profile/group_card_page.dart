@@ -67,11 +67,13 @@ class _GroupCardPageState extends State<GroupCardPage> {
     final titles = _titles.where((t) => t.id == notice.titleId);
     if (titles.isEmpty || ModalRoute.of(context)?.isCurrent != true) return;
     _openedNotice = true;
-    final action = await showNewTitleDialog(
-      context,
-      groupName: card.groupName,
-      title: titles.first.label,
-    );
+    final action = notice.showPopup
+        ? await showNewTitleDialog(
+            context,
+            groupName: card.groupName,
+            title: titles.first.label,
+          )
+        : NewTitleAction.viewTitles;
     if (!mounted ||
         action != NewTitleAction.viewTitles ||
         _selected?.id != card.id) {

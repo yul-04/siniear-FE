@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'api_client.dart';
+import '../features/auth/activity_region.dart';
 
 enum SearchKind { meetings, groups }
 
@@ -30,7 +31,7 @@ class SearchPageData {
     for (final region in regions) {
       if (region['region_code'] == normalized) return region['name'] as String;
     }
-    return '지역 $code';
+    return ActivityRegions.forCode(code)?.label ?? '지역 $code';
   }
 }
 

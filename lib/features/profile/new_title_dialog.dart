@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import '../../design_system/design_system.dart';
 
-/// Supplied by an award event; a titles list alone does not imply a new award.
+/// An award verified against the member's current titles.
 class NewTitleNotice {
-  const NewTitleNotice({required this.membershipId, required this.titleId});
+  const NewTitleNotice({
+    required this.membershipId,
+    required this.titleId,
+    this.showPopup = true,
+  });
   final String membershipId, titleId;
+  final bool showPopup;
 }
 
 enum NewTitleAction { viewTitles, later }

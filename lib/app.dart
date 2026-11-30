@@ -8,6 +8,9 @@ import 'features/profile/personal_card_page.dart';
 import 'features/profile/personal_card_repository.dart';
 import 'features/profile/group_card_page.dart';
 import 'features/profile/group_card_repository.dart';
+import 'features/profile/new_title_dialog.dart';
+import 'features/profile/title_award_controller.dart';
+import 'features/profile/title_award_listener.dart';
 import 'features/profile/interview_repository.dart';
 import 'features/profile/interview_page.dart';
 import 'features/profile/group_recommendations.dart';
@@ -47,6 +50,7 @@ class SiniearApp extends StatefulWidget {
     this.profileRepository,
     this.cardRepository,
     this.groupCardRepository,
+    this.titleAwardController,
     this.interviewController,
     this.cardBookRepository,
     this.cardExchangeRepository,
@@ -63,6 +67,7 @@ class SiniearApp extends StatefulWidget {
   final ProfileRepository? profileRepository;
   final PersonalCardRepository? cardRepository;
   final GroupCardRepository? groupCardRepository;
+  final TitleAwardController? titleAwardController;
   final InterviewController? interviewController;
   final CardBookRepository? cardBookRepository;
   final CardExchangeRepository? cardExchangeRepository;
@@ -77,6 +82,18 @@ class SiniearApp extends StatefulWidget {
 }
 
 class _SiniearAppState extends State<SiniearApp> {
+  final _navigator = GlobalKey<NavigatorState>();
+  final _titleNavigation = TitleAwardNavigationObserver();
+  late final _titleAwards =
+      widget.titleAwardController ??
+      (_api == null
+          ? null
+          : TitleAwardController(
+              ApiTitleAwardSource(_api!.api, _groupCards),
+              SecureTitleAwardStore(
+                ApiTitleAwardSource(_api!.api, _groupCards).account,
+              ),
+            ));
   String? _profileNickname, _profileRegion;
   bool _profileCompleted = false;
   late final _profiles =
@@ -210,6 +227,7 @@ class _SiniearAppState extends State<SiniearApp> {
 
   @override
   void dispose() {
+    if (widget.titleAwardController == null) _titleAwards?.dispose();
     if (widget.interviewController == null) _interview.dispose();
     if (widget.meetingRepository == null && _meetings is ApiMeetingRepository) {
       _meetings.dispose();
@@ -231,6 +249,8 @@ class _SiniearAppState extends State<SiniearApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    navigatorKey: _navigator,
+    navigatorObservers: [_titleNavigation],
     title: '신이어',
     debugShowCheckedModeBanner: false,
     locale: const Locale('ko', 'KR'),
@@ -246,11 +266,19 @@ class _SiniearAppState extends State<SiniearApp> {
           child: child!,
         ),
       );
-      return _api == null
+      final content = _api == null
           ? scoped()
           : ListenableBuilder(
               listenable: _api!,
               builder: (context, _) => scoped(),
+            );
+      return _titleAwards == null
+          ? content
+          : TitleAwardListener(
+              controller: _titleAwards,
+              navigatorKey: _navigator,
+              observer: _titleNavigation,
+              child: content,
             );
     },
     home:
@@ -337,6 +365,8 @@ class _SiniearAppState extends State<SiniearApp> {
       ),
       '/group-card': (context) => GroupCardPage(
         repository: _groupCards,
+        newTitleNotice:
+            ModalRoute.of(context)?.settings.arguments as NewTitleNotice?,
         onPersonalCard: () => _openCard(context),
       ),
       '/profile/create': (_) => ManualProfilePage(

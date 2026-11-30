@@ -148,7 +148,8 @@ abstract class PersonalCardRepository {
     PersonalCard? original,
     PersonalCardSettings settings,
   );
-  Future<Uint8List?> photo(PersonalCard card) async => null;
+  Future<Uint8List?> photo(PersonalCard card, {ProfileData? profile}) async =>
+      null;
   bool get isLocal => false;
 }
 
@@ -194,14 +195,30 @@ class ApiPersonalCardRepository extends PersonalCardRepository {
   }
 
   @override
-  Future<Uint8List?> photo(PersonalCard card) async =>
-      await api.request(
-            'GET',
-            'cards/${card.id}/photo',
-            bytesResponse: true,
-            headers: {'Accept': 'image/jpeg,image/png'},
-          )
-          as Uint8List;
+  Future<Uint8List?> photo(PersonalCard card, {ProfileData? profile}) async {
+    if (PersonalCardContent.saved(card).text('photo_url').isEmpty) return null;
+    final account =
+        '${api.config.origin}|${api.config.userId}|${api.config.seniorId}';
+    void checkAccount() {
+      if (account !=
+          '${api.config.origin}|${api.config.userId}|${api.config.seniorId}') {
+        throw const ApiException('로그인 계정이 변경됐어요. 명함을 다시 열어 주세요.');
+      }
+    }
+
+    final profiles = ApiProfileRepository(api);
+    final owner = profile ?? await profiles.load();
+    checkAccount();
+    if (owner.id != api.config.seniorId) {
+      throw const ApiException('현재 계정의 프로필 사진을 다시 확인해 주세요.');
+    }
+    final photoId = owner.text('photo_id');
+    if (photoId.isEmpty) return null;
+    // /cards/{id}/photo is for an exchange recipient, not the card owner.
+    final bytes = await profiles.photo(photoId);
+    checkAccount();
+    return bytes;
+  }
 }
 
 class LocalPersonalCardRepository extends PersonalCardRepository {
@@ -241,8 +258,9 @@ class LocalPersonalCardRepository extends PersonalCardRepository {
     settings,
   );
   @override
-  Future<Uint8List?> photo(PersonalCard card) async {
-    final id = (await profiles.load()).text('photo_id');
+  Future<Uint8List?> photo(PersonalCard card, {ProfileData? profile}) async {
+    if (PersonalCardContent.saved(card).text('photo_url').isEmpty) return null;
+    final id = (profile ?? await profiles.load()).text('photo_id');
     return id.isEmpty ? null : profiles.photo(id);
   }
 }

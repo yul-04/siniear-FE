@@ -33,7 +33,10 @@ flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=N03-C
   바뀐 설정이 없으면 PATCH를 보내지 않는다.
 - 409(CARD_EXISTS/CARD_CHANGED 등)는 성공으로 처리하거나 자동 재요청하지 않는다.
   선택을 유지하고, 사용자 확인 후 최신 명함을 읽는다.
-- 사진은 Bearer 인증으로 `GET /api/cards/{card_id}/photo`를 사용한다.
+- 내 개인 명함 사진은 Bearer 인증으로 `GET /api/me/profile-photos/{photo_id}`를 사용한다.
+  명함과 함께 불러온 본인 프로필의 photo_id를 사용하며, 사진이 공개된 명함에서만 조회한다.
+  홈의 내 명함도 같은 경로를 사용한다. `GET /api/cards/{card_id}/photo`는 교환 상대가 받은 명함을 읽는 경로이므로 본인 사진에 사용하지 않는다.
+  공개 항목에서 사진을 숨겼거나 현재 프로필에 photo_id가 없으면 사진 요청을 보내지 않는다.
 - 저장된 명함은 응답의 `name`, `fields`, `visible_fields`를 사용한다.
   공개되지 않은 값은 비공개 프로필에서 채우지 않으며 아바타와 빈 뒷면 항목도 숨긴다.
 - 홈도 같은 저장소를 사용해 명함에서 돌아오면 저장된 스타일·색상·공개 정보를 갱신한다.

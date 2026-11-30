@@ -103,7 +103,7 @@ class _MemberHomePageState extends State<MemberHomePage> {
         try {
           final bytes = card == null
               ? await widget.profiles.photo(id)
-              : await widget.cards!.photo(card);
+              : await widget.cards!.photo(card, profile: profile);
           if (mounted) setState(() => _photo = bytes);
         } on Object {
           if (mounted) setState(() => _photoError = '프로필 사진을 불러오지 못했어요.');
