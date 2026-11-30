@@ -429,7 +429,8 @@ void main() {
         );
         expect((await repo.load()).single.text('title'), isEmpty);
         expect((await repo.load()).single.version, card.version);
-        expect(find.text('다른 칭호 | 다이아몬드'), findsOneWidget);
+        expect(find.text('다른 칭호'), findsOneWidget);
+        expect(find.text('다이아'), findsWidgets);
         expect(t.takeException(), isNull);
       },
     );
@@ -461,7 +462,12 @@ void main() {
               expect(request.url.path, '/api/cards/${sample.id}');
               expect(request.headers['If-Match'], '"1"');
               final body = jsonDecode(request.body) as Map;
-              expect(body['visible_fields'], ['age_band', 'title']);
+              expectSync(body['visible_fields'], [
+                'age_band',
+                'role',
+                'group_intro',
+                'title',
+              ]);
               expect(body.containsKey('template_key'), isFalse);
               expect(body.containsKey('role'), isFalse);
               if (!alreadySelected) expect(body['selected_title_id'], 'earned');
@@ -527,7 +533,7 @@ void main() {
         expect(find.text('선택됨 · 비공개'), findsNothing);
         await t.tap(find.text('모임 명함 꾸미기'));
         await t.pumpAndSettle();
-        await t.tap(find.widgetWithText(OutlinedButton, '프로참석러 | 실버'));
+        await t.tap(find.widgetWithText(OutlinedButton, '프로참석러'));
         await t.pumpAndSettle();
         expect(
           t
@@ -813,7 +819,7 @@ void main() {
     },
   );
   testWidgets(
-    'An owner can edit hidden role with no earned titles without exposing it',
+    'Saving back content publishes role and introduction even with no earned titles',
     (t) async {
       screen(t);
       final original = LocalGroupCardRepository.preview().cards.first;
@@ -842,12 +848,25 @@ void main() {
         '비공개 역할',
       );
       await t.enterText(find.byType(TextFormField).first, '새 비공개 역할');
+      await t.enterText(find.byType(TextFormField).last, '함께하는 이웃입니다');
       await t.tap(find.text('모임 명함 저장'));
       await t.pumpAndSettle();
       expect((await repo.load()).single.values['role'], '새 비공개 역할');
       expect(
         t.widget<SiniearGroupCardBack>(find.byType(SiniearGroupCardBack)).role,
-        isEmpty,
+        '새 비공개 역할',
+      );
+      final saved = (await repo.load()).single;
+      expect(
+        saved.values['visible_fields'],
+        containsAll(['age_band', 'role', 'group_intro']),
+      );
+      expect(saved.values['visible_fields'], isNot(contains('title')));
+      expect(
+        t
+            .widget<SiniearGroupCardBack>(find.byType(SiniearGroupCardBack))
+            .introduction,
+        '함께하는 이웃입니다',
       );
       expect(t.takeException(), isNull);
     },

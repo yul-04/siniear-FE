@@ -397,7 +397,7 @@ class _PersonalCardPageState extends State<PersonalCardPage> {
                           style: _settings.style,
                           cardColor: _settings.color,
                           hideEmptyFields: true,
-                          job: _content.text('job_title'),
+                          job: _content.text('experience'),
                           activityGoals: _content.text('activity_goals'),
                           interests: _content.text(
                             'interests',

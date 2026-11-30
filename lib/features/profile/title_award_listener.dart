@@ -143,7 +143,8 @@ class _TitleAwardListenerState extends State<TitleAwardListener>
       final action = await showNewTitleDialog(
         navigator.context,
         groupName: award.groupName,
-        title: award.displayLabel,
+        title: award.label,
+        tier: award.tier?.name,
       );
       if (!mounted || widget.controller != controller) return;
       await controller.acknowledge(award);

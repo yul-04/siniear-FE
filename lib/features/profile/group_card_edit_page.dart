@@ -44,17 +44,25 @@ class _GroupCardEditPageState extends State<GroupCardEditPage> {
       _titlesFailed = false;
   String? _error;
   String? _optional(String text) => text.trim().isEmpty ? null : text.trim();
-  Map<String, dynamic> get _changes => {
-    if (_optional(_role.text) != _card.values['role'])
-      'role': _optional(_role.text),
-    if (_optional(_intro.text) != _card.values['group_intro'])
-      'group_intro': _optional(_intro.text),
-    if (_title != _card.selectedTitleId) 'selected_title_id': _title,
-    if (_title != null &&
-        _titles.any((title) => title.id == _title) &&
-        !(_card.values['visible_fields'] as List).contains('title'))
-      'visible_fields': [...(_card.values['visible_fields'] as List), 'title'],
-  };
+  Map<String, dynamic> get _changes {
+    final visible = (_card.values['visible_fields'] as List).cast<String>();
+    final displayed = <String>{
+      ...visible,
+      if (_optional(_role.text) != null) 'role',
+      if (_optional(_intro.text) != null) 'group_intro',
+      if (_title != null && _titles.any((title) => title.id == _title)) 'title',
+    };
+    return {
+      if (_optional(_role.text) != _card.values['role'])
+        'role': _optional(_role.text),
+      if (_optional(_intro.text) != _card.values['group_intro'])
+        'group_intro': _optional(_intro.text),
+      if (_title != _card.selectedTitleId) 'selected_title_id': _title,
+      if (displayed.length != visible.length)
+        'visible_fields': displayed.toList(),
+    };
+  }
+
   @override
   void initState() {
     super.initState();
@@ -341,7 +349,8 @@ class _GroupCardEditPageState extends State<GroupCardEditPage> {
                         for (var i = 0; i < _titles.length; i++) ...[
                           if (i != 0) const SizedBox(height: 8),
                           SiniearActivityTitleOption(
-                            label: _titles[i].displayLabel,
+                            label: _titles[i].label,
+                            tier: _titles[i].tier?.name,
                             selected: _title == _titles[i].id,
                             onPressed: () =>
                                 setState(() => _title = _titles[i].id),

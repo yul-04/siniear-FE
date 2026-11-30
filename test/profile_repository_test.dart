@@ -27,6 +27,28 @@ http.Response response(Object data, [int status = 200]) => http.Response(
 );
 void main() {
   test(
+    'Profile PATCH saves the changed name without overwriting nickname',
+    () async {
+      final api = ApiClient(
+        config,
+        client: MockClient((request) async {
+          expectSync(request.method, 'PATCH');
+          expectSync(request.url.path, '/api/seniors/profile');
+          expectSync(request.headers['If-Match'], '"7"');
+          expectSync(jsonDecode(request.body), {'name': '김이웃'});
+          return response({...initial().values, 'name': '김이웃', 'version': 8});
+        }),
+      );
+      addTearDown(api.close);
+      final saved = await ApiProfileRepository(
+        api,
+      ).save(initial(), const ProfileDraft({'name': '김이웃'}));
+      expect(saved.name, '김이웃');
+      expect(saved.nickname, initial().nickname);
+      expect(saved.version, 8);
+    },
+  );
+  test(
     'A rejected photo upload explains the size limit and never patches the profile',
     () async {
       final requests = <http.Request>[];
@@ -62,7 +84,7 @@ void main() {
     },
   );
   test(
-    'Profile patch sends only changed fields with quoted version and never legal name',
+    'Profile patch sends only changed fields with quoted version and omits unchanged name',
     () async {
       final requests = <http.Request>[];
       final api = ApiClient(

@@ -121,11 +121,10 @@ class _ReceivedCardViewState extends State<ReceivedCardView> {
         ? SiniearPersonalCardBack(
             style: settings.style,
             cardColor: settings.color,
-            job: card.text('job_title'),
+            job: card.text('experience'),
             activityGoals: card.text('activity_goals'),
             interests: card.text('interests', separator: ' · '),
             hideEmptyFields: true,
-            reserveJobSpace: false,
           )
         : SiniearPersonalCardFront(
             displayName: card.name,

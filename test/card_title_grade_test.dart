@@ -8,6 +8,7 @@ import 'package:siniear_fe/design_system/design_system.dart';
 import 'package:siniear_fe/design_system/redesign/redesign.dart';
 import 'package:siniear_fe/features/card_book/card_book_repository.dart';
 import 'package:siniear_fe/features/card_book/received_card_view.dart';
+import 'package:siniear_fe/features/profile/new_title_dialog.dart';
 
 void main() {
   setUpAll(() async {
@@ -26,6 +27,58 @@ void main() {
 
   Finder icon(SiniearRedesignIcon value) =>
       find.byWidgetPredicate((w) => w is SiniearRedesignSvg && w.icon == value);
+
+  for (final (tier, label, marker) in [
+    ('silver', '실버', SiniearRedesignIcon.titleSilver),
+    ('gold', '골드', SiniearRedesignIcon.titleGold),
+    ('diamond', '다이아', SiniearRedesignIcon.titleDiamond),
+  ]) {
+    testWidgets(
+      'Editor option and award popup show $tier marker between title and grade',
+      (t) async {
+        screen(t);
+        await t.pumpWidget(
+          MaterialApp(
+            theme: SiniearTheme.light,
+            home: Scaffold(
+              body: SiniearActivityTitleOption(
+                label: '프로참석러',
+                tier: tier,
+                selected: true,
+                onPressed: () {},
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(find.text('프로참석러'), findsOneWidget);
+        expect(find.text(label), findsOneWidget);
+        expect(
+          t.getTopLeft(icon(marker)).dx,
+          greaterThan(t.getTopRight(find.text('프로참석러')).dx),
+        );
+        expect(
+          t.getTopLeft(find.text(label)).dx,
+          greaterThan(t.getTopRight(icon(marker)).dx),
+        );
+        await t.pumpWidget(
+          MaterialApp(
+            theme: SiniearTheme.light,
+            home: NewTitleDialog(
+              groupName: '걷기 동호회',
+              title: '프로참석러',
+              tier: tier,
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(icon(marker), findsOneWidget);
+        expect(find.text(label), findsOneWidget);
+        expect(find.textContaining('|'), findsNothing);
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
 
   for (final (screenName, tier, label, marker) in [
     ('N04', 'gold', '골드', SiniearRedesignIcon.titleGold),

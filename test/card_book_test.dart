@@ -151,8 +151,8 @@ void main() {
                 .widget<SiniearPersonalCardBack>(
                   find.byType(SiniearPersonalCardBack),
                 )
-                .reserveJobSpace,
-            isFalse,
+                .hideEmptyFields,
+            isTrue,
           );
         } else {
           expect(find.text('전체 2'), findsOneWidget);

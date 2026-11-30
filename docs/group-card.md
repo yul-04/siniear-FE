@@ -98,6 +98,10 @@ flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=R07-B
 
 ## N10 / N12 모임 명함 꾸미기
 
+‘하는 일’과 ‘소개 문장’을 입력하고 저장하면 해당 `role`·`group_intro`를
+`visible_fields`에도 추가한다. 기존 표시 항목은 보존하고, 뒷면은 서버가 반환한
+공개 `fields`만 표시한다. 편집용 값만 저장되어 뒷면이 비어 보이는 상태를 방지한다.
+
 Figma `193:1745`, `197:1793`을 `GroupCardEditPage` 하나로 구현한다. N04/N08에서 선택한
 동호회를 그대로 편집한다. 기본 배지와 등록 배지 이외의 화면 구조는 동일하다.
 

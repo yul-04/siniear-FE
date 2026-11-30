@@ -95,7 +95,10 @@ class InterviewProfileRepository extends ProfileRepository {
       // cannot rebase a draft onto a profile edited since that interview began.
       // N02 has already loaded the current profile; save against that version.
       // Existing cards project the profile dynamically and keep their settings.
-      if (controller.view!.profileVersion != _baseProfile!.version) {
+      // Name edits use the profile PATCH contract, including for AI review.
+      if (controller.view!.profileVersion != _baseProfile!.version ||
+          (draft.fields.containsKey('name') &&
+              draft.fields['name'] != _baseProfile!.name)) {
         _card ??= await cards.save(null, const PersonalCardSettings());
         final saved = await profiles.save(
           _baseProfile!,

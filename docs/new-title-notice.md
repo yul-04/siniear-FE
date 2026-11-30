@@ -12,6 +12,8 @@ flutter run -t lib/main_preview.dart --dart-define=PROFILE_SCREEN_PREVIEW=O01
 표시한다. `나중에`는 팝업만 닫고, `받은 칭호 보기`는 해당 소속 명함의 받은 활동 칭호 목록으로
 이동한다. 시스템 뒤로 가기도 팝업만 닫는다. 바깥 터치로는 닫히지 않는다.
 대표 칭호 선택이나 명함 저장은 자동으로 실행하지 않는다.
+칭호 영역은 명함과 동일한 `칭호 이름 → 등급 아이콘 → 실버/골드/다이아` 순서로 표시한다.
+서버 등급이 없으면 아이콘과 등급 문구를 생략한다. 명함 꾸미기의 선택 항목도 같은 표시를 사용한다.
 
 `showNewTitleDialog(context, groupName: ..., title: ...)`는 재사용 가능한 표시 함수이며
 `NewTitleAction.viewTitles` / `later` 또는 뒤로 가기 시 null을 반환한다.

@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../design_system.dart';
 import 'icons.dart';
 import 'selection_components.dart';
+import 'activity_title.dart';
 
 enum SiniearPersonalCardStyle {
   basic('기본형'),
@@ -335,8 +336,7 @@ class SiniearPersonalCardBack extends StatelessWidget {
     required this.interests,
     this.style = SiniearPersonalCardStyle.basic,
     this.cardColor = SiniearCardColor.green,
-    this.hideEmptyFields = false,
-    this.reserveJobSpace = true,
+    this.hideEmptyFields = true,
   });
   final String job;
   final String activityGoals;
@@ -344,7 +344,6 @@ class SiniearPersonalCardBack extends StatelessWidget {
   final SiniearPersonalCardStyle style;
   final SiniearCardColor cardColor;
   final bool hideEmptyFields;
-  final bool reserveJobSpace;
   @override
   Widget build(BuildContext context) {
     final centered = style == SiniearPersonalCardStyle.pattern;
@@ -352,7 +351,7 @@ class SiniearPersonalCardBack extends StatelessWidget {
     final left = centered ? 48.0 : 32.0;
     final valueWidth = centered ? 168.0 : 200.0;
     Widget row(String label, String value, {int lines = 1}) => Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         SizedBox(
           width: 80,
@@ -375,29 +374,30 @@ class SiniearPersonalCardBack extends StatelessWidget {
         ),
       ],
     );
+    final rows = <Widget>[
+      if (!hideEmptyFields || job.isNotEmpty) row('직무', job, lines: 2),
+      if (!hideEmptyFields || activityGoals.isNotEmpty)
+        row('앞으로의 활동', activityGoals, lines: 2),
+      if (!hideEmptyFields || interests.isNotEmpty) row('관심사', interests),
+    ];
     return _CardFrame(
       dark: dark,
       children: [
         ..._background(style, cardColor, back: true),
         Positioned(
           left: left,
-          top: 88,
+          bottom: 16,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              if (!hideEmptyFields || job.isNotEmpty)
-                row('직무', job)
-              else if (reserveJobSpace)
-                const SizedBox(height: 20),
-              if (!hideEmptyFields || job.isNotEmpty || reserveJobSpace)
-                const SizedBox(height: 8),
-              if (!hideEmptyFields || activityGoals.isNotEmpty)
-                row('앞으로의 활동', activityGoals, lines: 2),
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i != 0) const SizedBox(height: 8),
+                rows[i],
+              ],
             ],
           ),
         ),
-        if (!hideEmptyFields || interests.isNotEmpty)
-          Positioned(left: left, top: 164, child: row('관심사', interests)),
       ],
     );
   }
@@ -522,12 +522,6 @@ class SiniearCardTitleBadge extends StatelessWidget {
   final String? tier;
   @override
   Widget build(BuildContext context) {
-    final grade = switch (tier) {
-      'silver' => (SiniearRedesignIcon.titleSilver, '실버'),
-      'gold' => (SiniearRedesignIcon.titleGold, '골드'),
-      'diamond' => (SiniearRedesignIcon.titleDiamond, '다이아'),
-      _ => null,
-    };
     return Container(
       height: 24,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -535,23 +529,15 @@ class SiniearCardTitleBadge extends StatelessWidget {
         color: SiniearColors.tint,
         borderRadius: SiniearRadii.control,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(child: _cardText(title)),
-          if (grade != null) ...[
-            const SizedBox(width: 8),
-            SiniearRedesignSvg(grade.$1),
-            const SizedBox(width: 8),
-            Text(
-              grade.$2,
-              style: SiniearTypography.cardBody.copyWith(
-                color: SiniearColors.navInactive,
-                height: 1.2,
-              ),
-            ),
-          ],
-        ],
+      child: SiniearActivityTitle(
+        title: title,
+        tier: tier,
+        maxLines: 1,
+        style: SiniearTypography.cardBody.copyWith(color: SiniearColors.text),
+        gradeStyle: SiniearTypography.cardBody.copyWith(
+          color: SiniearColors.navInactive,
+          height: 1.2,
+        ),
       ),
     );
   }

@@ -11,9 +11,13 @@ import 'package:siniear_fe/features/profile/personal_card_repository.dart';
 import 'package:siniear_fe/features/profile/profile_repository.dart';
 
 void main() {
-  for (final hasCard in [false, true]) {
+  for (final (hasCard, rename) in [
+    (false, false),
+    (true, false),
+    (true, true),
+  ]) {
     test(
-      'A stale interview saves the reviewed draft through N02 and updates ${hasCard ? 'the existing' : 'a new'} card',
+      'N02 saves ${rename ? 'a name edit' : 'a stale draft'} through profile PATCH and updates ${hasCard ? 'the existing' : 'a new'} card',
       () async {
         var profile = {
           ...ProfileData.sample.values,
@@ -56,7 +60,7 @@ void main() {
               return json({
                 'id': 'old',
                 'version': 5,
-                'profile_version': 1,
+                'profile_version': rename ? 3 : 1,
                 'status': 'ready',
                 'draft': {
                   'intro': '대화에서 정리한 소개',
@@ -117,12 +121,13 @@ void main() {
         );
         final loaded = await editor.load();
         expect(loaded.version, 3);
-        expect(controller.view!.profileVersion, 1);
+        expect(controller.view!.profileVersion, rename ? 3 : 1);
         final saved = await editor.save(
           loaded,
-          const ProfileDraft({'intro': 'N02에서 확인한 소개'}),
+          ProfileDraft({'intro': 'N02에서 확인한 소개', if (rename) 'name': '새이름'}),
         );
         expect(saved.version, 4);
+        if (rename) expect(saved.name, '새이름');
         expect(patches, 1);
         expect(creations, hasCard ? 0 : 1);
         final savedCard = (await cards.load())!;

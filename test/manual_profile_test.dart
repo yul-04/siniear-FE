@@ -98,7 +98,7 @@ void main() {
               ),
             )
             .readOnly,
-        isTrue,
+        isFalse,
       );
       expect(
         t.getSize(
@@ -139,7 +139,7 @@ void main() {
     },
   );
   testWidgets(
-    'Form saves entered optional values and choices without sending read-only name',
+    'Form saves entered optional values and choices without sending an unchanged name',
     (t) async {
       screen(t);
       final repo = TestProfileRepository();
@@ -217,6 +217,101 @@ void main() {
       expect(repo.drafts, hasLength(1));
     },
   );
+  for (final realName in <String?>[null, '김이웃']) {
+    testWidgets(
+      'Name can be edited and saved independently of nickname: $realName',
+      (t) async {
+        screen(t);
+        final repo = TestProfileRepository(
+          initial: ProfileData({
+            ...ProfileData.sample.values,
+            'name': realName,
+            'nickname': '내닉네임',
+            'card_name_mode': 'nickname',
+          }),
+        );
+        Widget editor() => MaterialApp(
+          key: UniqueKey(),
+          theme: SiniearTheme.light,
+          home: ManualProfilePage(repository: repo, editing: true),
+        );
+        await t.pumpWidget(editor());
+        await t.pumpAndSettle();
+        await t.enterText(field('이름'), '  새이름  ');
+        await t.pumpAndSettle();
+        expect(t.widget<TextFormField>(field('닉네임')).controller!.text, '내닉네임');
+        expect(
+          t
+              .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, '이름'))
+              .onPressed,
+          isNotNull,
+        );
+        await t.tap(find.widgetWithText(OutlinedButton, '이름'));
+        await t.tap(find.text('프로필 저장'));
+        await t.pumpAndSettle();
+        expect(repo.drafts.single.fields['name'], '새이름');
+        expect((await repo.load()).name, '새이름');
+        expect((await repo.load()).nickname, '내닉네임');
+        expect((await repo.load()).text('card_name_mode'), 'name');
+        await t.pumpWidget(editor());
+        await t.pumpAndSettle();
+        expect(t.widget<TextFormField>(field('이름')).controller!.text, '새이름');
+        expect(t.takeException(), isNull);
+      },
+    );
+    testWidgets('Nickname changes never populate the name field: $realName', (
+      t,
+    ) async {
+      screen(t);
+      final repo = TestProfileRepository(
+        initial: ProfileData({
+          ...ProfileData.sample.values,
+          'name': realName,
+          'nickname': '기존닉네임',
+          'card_name_mode': 'nickname',
+        }),
+      );
+      Widget editor() => MaterialApp(
+        key: UniqueKey(),
+        theme: SiniearTheme.light,
+        home: ManualProfilePage(repository: repo, editing: true),
+      );
+      await t.pumpWidget(editor());
+      await t.pumpAndSettle();
+      expect(
+        t.widget<TextFormField>(field('이름')).controller!.text,
+        realName ?? '',
+      );
+      await t.enterText(field('닉네임'), '바꾼닉네임');
+      expect(
+        t.widget<TextFormField>(field('이름')).controller!.text,
+        realName ?? '',
+      );
+      await t.tap(find.text('프로필 저장'));
+      await t.pumpAndSettle();
+      expect(repo.drafts.single.fields.containsKey('name'), isFalse);
+      expect((await repo.load()).name, realName);
+      await t.pumpWidget(editor());
+      await t.pumpAndSettle();
+      expect(
+        t.widget<TextFormField>(field('이름')).controller!.text,
+        realName ?? '',
+      );
+      expect(t.widget<TextFormField>(field('닉네임')).controller!.text, '바꾼닉네임');
+      expect(t.takeException(), isNull);
+    });
+  }
+  testWidgets('An existing name cannot be saved as whitespace', (t) async {
+    screen(t);
+    final repo = TestProfileRepository();
+    await t.pumpWidget(app(repo));
+    await t.pumpAndSettle();
+    await t.enterText(field('이름'), '   ');
+    await t.tap(find.text('프로필 저장'));
+    await t.pumpAndSettle();
+    expect(repo.drafts, isEmpty);
+    expect(find.text('이름을 입력해 주세요.'), findsWidgets);
+  });
   testWidgets(
     'N00-A direct authoring opens N02-A and returns saved identity to home',
     (t) async {

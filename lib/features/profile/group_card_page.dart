@@ -72,6 +72,7 @@ class _GroupCardPageState extends State<GroupCardPage> {
             context,
             groupName: card.groupName,
             title: titles.first.label,
+            tier: titles.first.tier?.name,
           )
         : NewTitleAction.viewTitles;
     if (!mounted ||
@@ -379,9 +380,9 @@ class _GroupCardPageState extends State<GroupCardPage> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      _titles[i].displayLabel,
-                      style: SiniearTypography.formRegular,
+                    child: SiniearActivityTitle(
+                      title: _titles[i].label,
+                      tier: _titles[i].tier?.name,
                     ),
                   ),
                   if (_titles[i].id == card.selectedTitleId) ...[

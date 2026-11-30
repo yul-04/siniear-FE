@@ -65,6 +65,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
   void initState() {
     super.initState();
     for (final c in [
+      _name,
       _nickname,
       _intro,
       _experience,
@@ -82,7 +83,7 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
   void _apply(ProfileData data) {
     _applying = true;
     _data = data;
-    _name.text = data.displayName;
+    _name.text = data.name ?? '';
     _nickname.text = widget.editing
         ? data.nickname
         : data.nickname == data.displayName
@@ -197,8 +198,10 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
       .toList();
   String? _optional(String value) => value.trim().isEmpty ? null : value.trim();
   ProfileDraft get _draft => ProfileDraft({
+    if (_name.text.trim().isNotEmpty && _name.text.trim() != _data!.name)
+      'name': _name.text.trim(),
     'nickname': _nickname.text.trim().isEmpty
-        ? (_data!.name ?? _data!.nickname)
+        ? _data!.nickname
         : _nickname.text.trim(),
     'card_name_mode': _nameMode,
     'age_band': _age,
@@ -254,11 +257,18 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
     // Offscreen fields in ListView can be unmounted, so also validate their controllers.
     final interestsError = _listError(_interests.text);
     final goalsError = _listError(_goals.text);
-    final issue = interestsError != null
-        ? '관심사: $interestsError'
-        : goalsError != null
-        ? '앞으로 하고 싶은 일: $goalsError'
+    final nameError =
+        _name.text.trim().isEmpty &&
+            (_data!.name != null || _nameMode == 'name')
+        ? '이름을 입력해 주세요.'
         : null;
+    final issue =
+        nameError ??
+        (interestsError != null
+            ? '관심사: $interestsError'
+            : goalsError != null
+            ? '앞으로 하고 싶은 일: $goalsError'
+            : null);
     final valid = _form.currentState!.validate();
     if (issue != null || !valid) {
       if (issue != null) {
@@ -570,7 +580,9 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                         SiniearProfileField(
                           label: '이름',
                           controller: _name,
-                          readOnly: true,
+                          hintText: '이름을 입력해 주세요',
+                          maxLength: 100,
+                          enabled: !_locked,
                         ),
                         const SizedBox(height: 16),
                         SiniearProfileField(
@@ -596,10 +608,10 @@ class _ManualProfilePageState extends State<ManualProfilePage> {
                           children: [
                             _choice('닉네임', 'nickname', true),
                             const SizedBox(width: 16),
-                            _choice('이름', 'name', _data!.name != null),
+                            _choice('이름', 'name', _name.text.trim().isNotEmpty),
                           ],
                         ),
-                        if (_data!.name == null) ...[
+                        if (_name.text.trim().isEmpty) ...[
                           const SizedBox(height: 8),
                           const Text(
                             '현재 이름 정보가 없어 닉네임으로 표시해요.',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../design_system/design_system.dart';
+import '../../design_system/redesign/redesign.dart';
 
 /// An award verified against the member's current titles.
 class NewTitleNotice {
@@ -18,10 +19,12 @@ Future<NewTitleAction?> showNewTitleDialog(
   BuildContext context, {
   required String groupName,
   required String title,
+  String? tier,
 }) => showDialog<NewTitleAction>(
   context: context,
   barrierDismissible: false,
-  builder: (_) => NewTitleDialog(groupName: groupName, title: title),
+  builder: (_) =>
+      NewTitleDialog(groupName: groupName, title: title, tier: tier),
 );
 
 /// O01, using the existing form typography, buttons and color tokens.
@@ -30,8 +33,10 @@ class NewTitleDialog extends StatelessWidget {
     super.key,
     required this.groupName,
     required this.title,
+    this.tier,
   });
   final String groupName, title;
+  final String? tier;
   @override
   Widget build(BuildContext context) => Dialog(
     insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -73,9 +78,10 @@ class NewTitleDialog extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
+                  SiniearActivityTitle(
+                    title: title,
+                    tier: tier,
+                    center: true,
                     style: SiniearTypography.formMedium,
                   ),
                   const SizedBox(height: 8),

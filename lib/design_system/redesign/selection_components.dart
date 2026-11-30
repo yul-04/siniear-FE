@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../design_system.dart';
 import 'icons.dart';
+import 'activity_title.dart';
 
 class SiniearVisibilityToggle extends StatelessWidget {
   const SiniearVisibilityToggle({
@@ -32,10 +33,12 @@ class SiniearActivityTitleOption extends StatelessWidget {
   const SiniearActivityTitleOption({
     super.key,
     required this.label,
+    this.tier,
     required this.selected,
     required this.onPressed,
   });
   final String label;
+  final String? tier;
   final bool selected;
   final VoidCallback onPressed;
   @override
@@ -63,7 +66,9 @@ class SiniearActivityTitleOption extends StatelessWidget {
                 : SiniearRedesignIcon.radioOff,
           ),
           const SizedBox(width: 8),
-          Expanded(child: Text(label, style: SiniearTypography.formRegular)),
+          Expanded(
+            child: SiniearActivityTitle(title: label, tier: tier),
+          ),
         ],
       ),
     ),
