@@ -2,6 +2,9 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:siniear_fe/design_system/redesign/redesign.dart';
+import 'package:siniear_fe/features/meetings/meeting_detail_page.dart';
+import 'package:siniear_fe/features/explore/club_directory_page.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -9,8 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:siniear_fe/design_system/design_system.dart';
 import 'package:siniear_fe/features/explore/club_meetings_data.dart';
 import 'package:siniear_fe/features/explore/explore_page.dart';
-import 'package:siniear_fe/features/home/home_page.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/features/home/member_home_page.dart';
+import 'package:siniear_fe/app.dart';
 
 void main() {
   setUpAll(() async {
@@ -64,7 +67,7 @@ void main() {
       expect(find.byType(TextField), findsNothing);
       expect(find.byTooltip('설정'), findsNothing);
       expect(find.text('＋ 번개모임 만들기'), findsNothing);
-      expect(find.byType(SvgPicture), findsNWidgets(4));
+      expect(find.byType(SvgPicture), findsNWidgets(5));
       for (final icon in find.byType(SvgPicture).evaluate()) {
         expect(tester.getSize(find.byWidget(icon.widget)), const Size(24, 24));
       }
@@ -83,7 +86,7 @@ void main() {
             .textStyle,
         SiniearTypography.formMedium,
       );
-      expect(tester.getSize(find.byType(SiniearBottomNavigation)).height, 88);
+      expect(tester.getSize(find.byType(SiniearProfileNavigation)).height, 88);
       expect(tester.takeException(), isNull);
       if (const bool.fromEnvironment('CAPTURE_DESIGN_PREVIEW')) {
         await tester.runAsync(() async {
@@ -153,9 +156,9 @@ void main() {
       );
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(MemberHomePage), findsOneWidget);
       expect(
-        Navigator.of(tester.element(find.byType(HomePage))).canPop(),
+        Navigator.of(tester.element(find.byType(MemberHomePage))).canPop(),
         isFalse,
       );
     },
@@ -172,17 +175,17 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           find.descendant(
-            of: find.byType(BottomSheet),
+            of: find.byType(MeetingDetailPage),
             matching: find.text(title),
           ),
           findsOneWidget,
         );
-        await tester.tap(find.text('닫기'));
+        await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
       }
       await tester.tap(find.text('다른 동호회 이름이나 관심사 검색'));
       await tester.pumpAndSettle();
-      expect(find.text('다른 동호회 검색 화면을 준비하고 있어요.'), findsOneWidget);
+      expect(find.byType(ClubDirectoryPage), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -229,7 +232,7 @@ void main() {
       expect(find.text('미가입 비공개 모임'), findsNothing);
       await tester.tap(find.text('다른 동호회 찾기'));
       await tester.pumpAndSettle();
-      expect(find.text('다른 동호회 검색 화면을 준비하고 있어요.'), findsOneWidget);
+      expect(find.byType(ClubDirectoryPage), findsOneWidget);
     },
   );
 
@@ -279,6 +282,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      if (find.text('그림 동호회').evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          find.text('그림 동호회'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
       await tester.ensureVisible(find.text('그림 동호회'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('그림 동호회'));
@@ -291,17 +301,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('함께 그리는 수채화'));
       await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsOneWidget);
-      await tester.ensureVisible(find.text('닫기'));
+      expect(find.byType(MeetingDetailPage), findsOneWidget);
+      await tester.ensureVisible(find.text('모임 탐색으로 돌아가기'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('닫기'));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'Screen 12-1 renders leader notice and creation button at Figma positions',
+    'M15 omits removed permission copy and preserves the leader creation action',
     (tester) async {
       screen(tester);
       final key = GlobalKey();
@@ -312,7 +322,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('모임장 계정 · 일정 작성 가능'), findsOneWidget);
+      expect(find.text('모임장 계정 · 일정 작성 가능'), findsNothing);
       expect(find.byType(SiniearMeetingCard), findsNWidgets(2));
       expect(
         tester.getTopLeft(find.widgetWithText(FilledButton, '＋ 동호회 모임 만들기')).dy,
@@ -322,7 +332,7 @@ void main() {
         tester.getSize(find.widgetWithText(FilledButton, '＋ 동호회 모임 만들기')),
         const Size(352, 56),
       );
-      expect(find.byType(SvgPicture), findsNWidgets(4));
+      expect(find.byType(SvgPicture), findsNWidgets(5));
       expect(tester.takeException(), isNull);
       if (const bool.fromEnvironment('CAPTURE_DESIGN_PREVIEW')) {
         await tester.runAsync(() async {
@@ -341,7 +351,7 @@ void main() {
   );
 
   testWidgets(
-    'Leader action only targets an approved managed club, including from member-only filter',
+    'Creation includes approved member clubs and keeps the selected club',
     (tester) async {
       screen(tester);
       await tester.pumpWidget(clubsApp(data: ClubMeetingsData.leaderSample));
@@ -351,45 +361,44 @@ void main() {
       expect(find.text('함께 그리는 수채화'), findsOneWidget);
       await tester.tap(find.text('＋ 동호회 모임 만들기'));
       await tester.pumpAndSettle();
-      expect(find.text('운영 모임 선택'), findsOneWidget);
-      expect(find.text('운영 중인 동호회 1개'), findsOneWidget);
+      expect(find.text('동호회 선택'), findsOneWidget);
+      expect(find.text('가입한 동호회 2개'), findsOneWidget);
       expect(find.text('도란도란 그림 동호회 모임 작성 화면을 준비하고 있어요.'), findsNothing);
     },
   );
 
-  testWidgets(
-    'Members and pending leaders cannot create and role changes update the UI',
-    (tester) async {
-      screen(tester);
-      await tester.pumpWidget(clubsApp(data: ClubMeetingsData.leaderSample));
-      await tester.pumpAndSettle();
-      expect(find.text('＋ 동호회 모임 만들기'), findsOneWidget);
-      await tester.pumpWidget(clubsApp());
-      await tester.pumpAndSettle();
-      expect(find.text('＋ 동호회 모임 만들기'), findsNothing);
-      expect(find.text('모임장 계정 · 일정 작성 가능'), findsNothing);
-      const pending = ClubMeetingsData(
-        memberships: [
-          ClubMembership(
-            id: 'pending',
-            name: '승인 대기 모임장',
-            filterLabel: '대기 중',
-            role: ClubRole.leader,
-            status: ClubMembershipStatus.pending,
-          ),
-        ],
-        meetings: [],
-      );
-      await tester.pumpWidget(clubsApp(data: pending));
-      await tester.pumpAndSettle();
-      expect(find.text('＋ 동호회 모임 만들기'), findsNothing);
-      expect(pending.managedClubs, isEmpty);
-      expect(pending.canCreateMeeting, isFalse);
-    },
-  );
+  testWidgets('Approved members can create while pending memberships cannot', (
+    tester,
+  ) async {
+    screen(tester);
+    await tester.pumpWidget(clubsApp(data: ClubMeetingsData.leaderSample));
+    await tester.pumpAndSettle();
+    expect(find.text('＋ 동호회 모임 만들기'), findsOneWidget);
+    await tester.pumpWidget(clubsApp());
+    await tester.pumpAndSettle();
+    expect(find.text('＋ 동호회 모임 만들기'), findsOneWidget);
+    expect(find.text('모임장 계정 · 일정 작성 가능'), findsNothing);
+    const pending = ClubMeetingsData(
+      memberships: [
+        ClubMembership(
+          id: 'pending',
+          name: '승인 대기 모임장',
+          filterLabel: '대기 중',
+          role: ClubRole.leader,
+          status: ClubMembershipStatus.pending,
+        ),
+      ],
+      meetings: [],
+    );
+    await tester.pumpWidget(clubsApp(data: pending));
+    await tester.pumpAndSettle();
+    expect(find.text('＋ 동호회 모임 만들기'), findsNothing);
+    expect(pending.managedClubs, isEmpty);
+    expect(pending.canCreateMeeting, isFalse);
+  });
 
   testWidgets(
-    'Multiple managed clubs can be chosen and unapproved clubs never appear',
+    'Approved member and leader clubs can be chosen and pending clubs never appear',
     (tester) async {
       screen(tester);
       final data = ClubMeetingsData(
@@ -399,7 +408,7 @@ void main() {
             id: 'painting',
             name: '도란도란 그림 동호회',
             filterLabel: '그림 동호회',
-            role: ClubRole.leader,
+            role: ClubRole.member,
           ),
           const ClubMembership(
             id: 'pending',
@@ -415,7 +424,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('＋ 동호회 모임 만들기'));
       await tester.pumpAndSettle();
-      expect(find.text('운영 중인 동호회 2개'), findsOneWidget);
+      expect(find.text('가입한 동호회 2개'), findsOneWidget);
       expect(find.text('승인 대기 모임장'), findsNothing);
       await tester.tap(find.text('동호회 탐색으로 돌아가기'));
       await tester.pumpAndSettle();
@@ -444,7 +453,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, '동호회'));
       await tester.pumpAndSettle();
-      expect(find.text('모임장 계정 · 일정 작성 가능'), findsOneWidget);
+      expect(find.text('모임장 계정 · 일정 작성 가능'), findsNothing);
+      expect(find.text('＋ 동호회 모임 만들기'), findsOneWidget);
       await tester.tap(find.text('걷기 동호회'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, '번개모임'));
@@ -456,7 +466,7 @@ void main() {
       expect(find.text('함께 그리는 수채화'), findsNothing);
       await tester.tap(find.text('홈'));
       await tester.pumpAndSettle();
-      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(MemberHomePage), findsOneWidget);
     },
   );
 
@@ -488,14 +498,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('＋ 동호회 모임 만들기'));
       await tester.pumpAndSettle();
-      expect(find.text('운영 모임 선택'), findsOneWidget);
+      expect(find.text('동호회 선택'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('운영 중인 동호회 1개'),
+        find.text('가입한 동호회 2개'),
         250,
         scrollable: find.byType(Scrollable).last,
       );
       await tester.pumpAndSettle();
-      expect(find.text('운영 중인 동호회 1개'), findsOneWidget);
+      expect(find.text('가입한 동호회 2개'), findsOneWidget);
       await tester.tap(find.text('선택한 동호회로 계속'));
       await tester.pumpAndSettle();
       expect(find.text('동호회 모임 만들기'), findsOneWidget);

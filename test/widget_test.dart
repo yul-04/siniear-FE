@@ -6,7 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:siniear_fe/design_system/design_system.dart';
-import 'package:siniear_fe/design_system/preview_page.dart';
+import 'package:siniear_fe/design_system/redesign/redesign.dart';
+import 'package:siniear_fe/dev/previews/core_controls_preview.dart';
 
 void main() {
   setUpAll(() async {
@@ -43,7 +44,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: SiniearTheme.light,
-        home: const DesignSystemPreviewPage(),
+        home: const CoreControlsPreviewPage(),
       ),
     );
     await tester.pumpAndSettle();
@@ -75,17 +76,17 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: SiniearTheme.light,
-        home: const DesignSystemPreviewPage(),
+        home: const CoreControlsPreviewPage(),
       ),
     );
     await tester.pumpAndSettle();
-    for (final destination in SiniearDestination.values) {
+    for (final destination in SiniearProfileDestination.values) {
       await tester.tap(find.text(destination.label));
       await tester.pumpAndSettle();
-      final nav = tester.widget<SiniearBottomNavigation>(
-        find.byType(SiniearBottomNavigation),
+      final nav = tester.widget<SiniearProfileNavigation>(
+        find.byType(SiniearProfileNavigation),
       );
-      expect(nav.selectedDestination, destination);
+      expect(nav.selected, destination);
     }
     expect(tester.takeException(), isNull);
   });
@@ -128,12 +129,12 @@ void main() {
         key: key,
         child: MaterialApp(
           theme: SiniearTheme.light,
-          home: const DesignSystemPreviewPage(),
+          home: const CoreControlsPreviewPage(),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(tester.getSize(find.byType(SiniearBottomNavigation)).height, 88);
+    expect(tester.getSize(find.byType(SiniearProfileNavigation)).height, 88);
     expect(tester.takeException(), isNull);
     if (const bool.fromEnvironment('CAPTURE_DESIGN_PREVIEW')) {
       final boundary =
@@ -161,18 +162,20 @@ void main() {
           ).copyWith(textScaler: const TextScaler.linear(2)),
           child: child!,
         ),
-        home: const DesignSystemPreviewPage(),
+        home: const CoreControlsPreviewPage(),
       ),
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('안부전화'));
+    await tester.tap(find.text('모임'));
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<SiniearBottomNavigation>(find.byType(SiniearBottomNavigation))
-          .selectedDestination,
-      SiniearDestination.calls,
+          .widget<SiniearProfileNavigation>(
+            find.byType(SiniearProfileNavigation),
+          )
+          .selected,
+      SiniearProfileDestination.meetings,
     );
     await tester.drag(find.byType(ListView), const Offset(0, -1200));
     await tester.pumpAndSettle();

@@ -1,114 +1,43 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
+import 'app.dart';
 import 'api/api_config.dart';
-import 'api/api_client.dart';
-import 'api/api_meeting_repository.dart';
-import 'api/api_pages.dart';
+import 'features/auth/auth_controller.dart';
+import 'features/auth/auth_gate.dart';
+import 'features/auth/kakao_login.dart';
 
-import 'design_system/design_system.dart';
-import 'design_system/preview_page.dart';
-import 'features/home/home_page.dart';
-import 'features/explore/explore_page.dart';
-import 'features/explore/club_meetings_data.dart';
-import 'features/calls/calls_page.dart';
-import 'features/calls/calls_controller.dart';
-import 'features/meetings/meeting_repository.dart';
-import 'features/meetings/meeting_detail_page.dart';
-import 'features/meetings/meeting_create_page.dart';
-import 'features/explore/club_account_scope.dart';
-import 'features/explore/club_selection_page.dart';
-
-void main() => runApp(
-  SiniearApp(
-    apiConfig: const bool.fromEnvironment('USE_API', defaultValue: true)
-        ? ApiConfig.fromEnvironment()
-        : null,
-    clubData: const bool.fromEnvironment('DEMO_CLUB_LEADER')
-        ? ClubMeetingsData.leaderSample
-        : ClubMeetingsData.sample,
-  ),
-);
-
-class SiniearApp extends StatefulWidget {
-  const SiniearApp({
-    super.key,
-    this.clubData = ClubMeetingsData.sample,
-    this.meetingRepository,
-    this.apiConfig,
-  });
-  final ApiConfig? apiConfig;
-  final ClubMeetingsData clubData;
-  final MeetingRepository? meetingRepository;
-
-  @override
-  State<SiniearApp> createState() => _SiniearAppState();
-}
-
-class _SiniearAppState extends State<SiniearApp> {
-  final _calls = CallsController();
-  @override
-  void dispose() {
-    _calls.dispose();
-    if (widget.meetingRepository == null && _meetings is ApiMeetingRepository) {
-      _meetings.dispose();
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  const key = String.fromEnvironment('KAKAO_NATIVE_APP_KEY');
+  final config = ApiConfig.fromEnvironment();
+  if (config.token.isEmpty) {
+    if (key.isNotEmpty && supportsKakaoLogin) {
+      KakaoSdk.init(nativeAppKey: key, loggingEnabled: false);
     }
-    super.dispose();
-  }
-
-  late final _meetings =
-      widget.meetingRepository ??
-      (widget.apiConfig == null
-          ? InMemoryMeetingRepository(
-              memberships: () => widget.clubData.memberships,
-            )
-          : ApiMeetingRepository(ApiClient(widget.apiConfig!)));
-  ApiMeetingRepository? get _api =>
-      _meetings is ApiMeetingRepository ? _meetings : null;
-
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: '신이어',
-    debugShowCheckedModeBanner: false,
-    locale: const Locale('ko', 'KR'),
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    supportedLocales: const [Locale('ko', 'KR')],
-    theme: SiniearTheme.light,
-    builder: (context, child) {
-      Widget scoped() => MeetingRepositoryScope(
-        repository: _meetings,
-        child: ClubAccountScope(
-          data: _api?.ownedClubs ?? widget.clubData,
-          child: CallsScope(controller: _calls, child: child!),
+    final auth = AuthController(
+      config: config,
+      store: SecureSessionStore(config.origin),
+      kakaoSignIn: signInWithKakao,
+    );
+    runApp(
+      AuthGate(
+        controller: auth,
+        loginConfigured: key.isNotEmpty && supportsKakaoLogin,
+        signedInBuilder: (client) => SiniearApp(
+          key: ValueKey(client.config.userId),
+          apiConfig: client.config,
+          apiClient: client,
+          showFirstVisitHome: auth.createdProfileThisSession,
+          nickname: auth.nickname,
+          onProfileSaved: (profile) => auth.updateProfileDetails(
+            seniorId: profile.id,
+            nickname: profile.nickname,
+            regionCode: profile.regionCode,
+          ),
         ),
-      );
-      return _api == null
-          ? scoped()
-          : ListenableBuilder(
-              listenable: _api!,
-              builder: (context, _) => scoped(),
-            );
-    },
-    home: _api == null ? const HomePage() : ApiHomePage(repository: _api!),
-    routes: {
-      '/design-system': (_) => const DesignSystemPreviewPage(),
-      '/explore': (_) => _api == null
-          ? ExplorePage(clubData: widget.clubData)
-          : ApiExplorePage(repository: _api!),
-      '/clubs': (_) => _api == null
-          ? ExplorePage(initialTab: ExploreTab.clubs, clubData: widget.clubData)
-          : ApiExplorePage(repository: _api!, tab: ExploreTab.clubs),
-      '/calls': (_) => CallsPage(demoBanner: _api != null),
-      '/my-meetings': (_) => _api == null
-          ? ExplorePage(clubData: widget.clubData)
-          : ApiMyMeetingsPage(repository: _api!),
-      '/meeting': (_) => const MeetingDetailPage(),
-      '/meetings/create': (_) =>
-          MeetingCreatePage(district: _api?.api.config.regionLabel ?? '동작구'),
-      '/clubs/select': (_) => const ClubSelectionPage(),
-      '/clubs/create': (context) {
-        final id = ModalRoute.of(context)?.settings.arguments;
-        return MeetingCreatePage(clubId: id is String ? id : '');
-      },
-    },
-  );
+      ),
+    );
+    return;
+  }
+  runApp(SiniearApp(apiConfig: config));
 }

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:siniear_fe/design_system/redesign/redesign.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -9,10 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:siniear_fe/design_system/design_system.dart';
 import 'package:siniear_fe/features/explore/explore_data.dart';
 import 'package:siniear_fe/features/explore/explore_page.dart';
-import 'package:siniear_fe/features/home/home_page.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/features/home/member_home_page.dart';
+import 'package:siniear_fe/app.dart';
 import 'package:siniear_fe/features/meetings/meeting_detail_page.dart';
 import 'package:siniear_fe/features/meetings/meeting_create_page.dart';
+import 'package:siniear_fe/features/meetings/my_meetings_page.dart';
 
 void main() {
   setUpAll(() async {
@@ -72,16 +74,16 @@ void main() {
       );
       expect(find.byType(SiniearMeetingCard), findsNWidgets(2));
       expect(find.text('＋ 번개모임 만들기'), findsOneWidget);
-      expect(tester.getSize(find.byType(SiniearBottomNavigation)).height, 88);
+      expect(tester.getSize(find.byType(SiniearProfileNavigation)).height, 88);
       expect(
         tester
-            .widget<SiniearBottomNavigation>(
-              find.byType(SiniearBottomNavigation),
+            .widget<SiniearProfileNavigation>(
+              find.byType(SiniearProfileNavigation),
             )
-            .selectedDestination,
-        SiniearDestination.explore,
+            .selected,
+        SiniearProfileDestination.meetings,
       );
-      expect(find.byType(SvgPicture), findsNWidgets(6));
+      expect(find.byType(SvgPicture), findsNWidgets(5));
       for (final icon in find.byType(SvgPicture).evaluate()) {
         expect(tester.getSize(find.byWidget(icon.widget)), const Size(24, 24));
       }
@@ -176,21 +178,26 @@ void main() {
   });
 
   testWidgets(
-    'All three Home entry points navigate to Explore and return without stacking Home',
+    'Home shortcuts open Explore while the meetings navigation opens M01',
     (tester) async {
       screen(tester);
       await tester.pumpWidget(const SiniearApp());
       await tester.pumpAndSettle();
-      for (final label in ['모임 찾기', '더보기', '모임 탐색']) {
+      for (final label in ['모임 찾기', '모임']) {
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
+        if (label == '모임') {
+          expect(find.byType(MyMeetingsPage), findsOneWidget);
+          await tester.tap(find.text('모임 찾기'));
+          await tester.pumpAndSettle();
+        }
         expect(find.byType(ExplorePage), findsOneWidget);
         await tester.tap(find.text('홈'));
         await tester.pumpAndSettle();
-        expect(find.byType(HomePage), findsOneWidget);
+        expect(find.byType(MemberHomePage), findsOneWidget);
         expect(find.byType(ExplorePage), findsNothing);
         expect(
-          Navigator.of(tester.element(find.byType(HomePage))).canPop(),
+          Navigator.of(tester.element(find.byType(MemberHomePage))).canPop(),
           isFalse,
         );
       }
@@ -198,39 +205,33 @@ void main() {
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(MemberHomePage), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets(
-    'Future feature actions give feedback without changing selected tab',
-    (tester) async {
-      screen(tester);
-      await tester.pumpWidget(exploreApp());
-      await tester.pumpAndSettle();
-      for (final (target, message) in [
-        (find.byTooltip('설정'), '설정 화면을 준비하고 있어요.'),
-      ]) {
-        await tester.tap(target);
-        await tester.pumpAndSettle();
-        expect(find.text(message), findsOneWidget);
-        ScaffoldMessenger.of(
-          tester.element(find.byType(ExplorePage)),
-        ).removeCurrentSnackBar();
-        await tester.pumpAndSettle();
-      }
-      expect(
-        tester
-            .widget<SiniearBottomNavigation>(
-              find.byType(SiniearBottomNavigation),
-            )
-            .selectedDestination,
-        SiniearDestination.explore,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('Both meeting tabs keep the same header actions and navigation', (
+    tester,
+  ) async {
+    screen(tester);
+    await tester.pumpWidget(exploreApp());
+    await tester.pumpAndSettle();
+    expect(find.text('내 모임'), findsOneWidget);
+    expect(find.byTooltip('설정'), findsNothing);
+    await tester.tap(find.widgetWithText(OutlinedButton, '동호회'));
+    await tester.pumpAndSettle();
+    expect(find.text('내 모임'), findsOneWidget);
+    expect(find.byTooltip('설정'), findsNothing);
+    expect(
+      tester
+          .widget<SiniearProfileNavigation>(
+            find.byType(SiniearProfileNavigation),
+          )
+          .selected,
+      SiniearProfileDestination.meetings,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'Narrow screen at 2x text keeps search, filters and creation usable',

@@ -5,6 +5,7 @@ import '../meetings/meeting_data.dart';
 import '../meetings/meeting_repository.dart';
 import 'club_account_scope.dart';
 import 'club_meetings_data.dart';
+import 'club_directory_page.dart';
 
 class ClubSelectionPage extends StatefulWidget {
   const ClubSelectionPage({
@@ -26,11 +27,15 @@ class _ClubSelectionPageState extends State<ClubSelectionPage> {
   late String? _selectedId = widget.initialClubId;
   ClubMeetingsData get _data =>
       ClubAccountScope.maybeOf(context) ?? widget.data;
-  void _search() => ScaffoldMessenger.of(
+  void _search() => Navigator.push(
     context,
-  ).showSnackBar(const SnackBar(content: Text('동호회 찾아보기 화면을 준비하고 있어요.')));
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          ClubDirectoryPage(data: _data, repository: widget.repository),
+    ),
+  );
   Future<void> _continue(String id) async {
-    if (!_data.managedClubs.any((club) => club.id == id)) return;
+    if (!_data.approvedClubs.any((club) => club.id == id)) return;
     final result = await Navigator.push<MeetingDetail>(
       context,
       MaterialPageRoute(
@@ -48,7 +53,7 @@ class _ClubSelectionPageState extends State<ClubSelectionPage> {
 
   @override
   Widget build(BuildContext context) {
-    final clubs = _data.managedClubs;
+    final clubs = _data.approvedClubs;
     final empty = clubs.isEmpty;
     final selected = clubs.any((club) => club.id == _selectedId)
         ? _selectedId
@@ -79,20 +84,20 @@ class _ClubSelectionPageState extends State<ClubSelectionPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  empty ? '운영 중인 동호회' : '운영 모임 선택',
+                  empty ? '가입한 동호회' : '동호회 선택',
                   style: SiniearTypography.formTitle,
                 ),
                 const SizedBox(height: 24),
                 Text(
                   empty
-                      ? '동호회 일정은 모임장만 작성할 수 있어요.\n가입한 동호회에서는 일정에 참여해 보세요.'
-                      : '내가 모임장인 동호회만 선택할 수 있어요.\n일반 회원은 일정을 작성할 수 없어요.',
+                      ? '가입한 동호회에서 모임을 만들 수 있어요\n먼저 동호회를 찾아 가입해 보세요'
+                      : '가입 승인된 동호회를 선택해 주세요\n일반 회원도 모임을 만들 수 있어요',
                   style: SiniearTypography.formRegular,
                 ),
                 const SizedBox(height: 24),
                 if (empty) ...[
                   Container(
-                    constraints: const BoxConstraints(minHeight: 208),
+                    key: const ValueKey('empty-managed-clubs'),
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       color: SiniearColors.tint,
@@ -102,12 +107,12 @@ class _ClubSelectionPageState extends State<ClubSelectionPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '운영 중인 동호회가 없어요',
+                          '가입한 동호회가 없어요',
                           style: SiniearTypography.formMedium,
                         ),
                         SizedBox(height: 16),
                         Text(
-                          '일정 작성은 해당 동호회 모임장의 권한이에요.\n일반 회원은 일정을 조회하고 참가할 수 있어요.',
+                          '가입 승인 후 동호회 모임을 만들고\n다른 회원들과 함께 참여할 수 있어요',
                           style: SiniearTypography.formRegular,
                         ),
                       ],
@@ -115,7 +120,7 @@ class _ClubSelectionPageState extends State<ClubSelectionPage> {
                   ),
                   const SizedBox(height: 24),
                   const Text(
-                    '번개모임은 누구나 만들 수 있어요.\n동호회가 없어도 새로운 만남을 열어 보세요.',
+                    '번개모임은 누구나 만들 수 있어요\n동호회가 없어도 새로운 만남을 열어 보세요',
                     style: SiniearTypography.formRegular,
                   ),
                   const SizedBox(height: 24),
@@ -133,7 +138,7 @@ class _ClubSelectionPageState extends State<ClubSelectionPage> {
                   ),
                 ] else ...[
                   Text(
-                    '운영 중인 동호회 ${clubs.length}개',
+                    '가입한 동호회 ${clubs.length}개',
                     style: SiniearTypography.formMedium,
                   ),
                   const SizedBox(height: 16),
@@ -178,8 +183,8 @@ class _ClubSelectionPageState extends State<ClubSelectionPage> {
                                 const SizedBox(height: 8),
                                 Text(
                                   club.id == selected
-                                      ? '모임장 · 선택됨'
-                                      : '모임장 · 선택 가능',
+                                      ? '${club.role == ClubRole.leader ? '모임장' : '회원'} · 선택됨'
+                                      : '${club.role == ClubRole.leader ? '모임장' : '회원'} · 선택 가능',
                                   style: SiniearTypography.formRegular,
                                 ),
                               ],
@@ -198,7 +203,7 @@ class _ClubSelectionPageState extends State<ClubSelectionPage> {
                   ),
                   const SizedBox(height: 24),
                   const Text(
-                    '모임장 권한이 있는 동호회에서만 작성해요.',
+                    '가입 승인된 동호회에서 모임을 만들 수 있어요',
                     style: SiniearTypography.formRegular,
                   ),
                 ],

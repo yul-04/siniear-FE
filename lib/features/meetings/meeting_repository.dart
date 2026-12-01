@@ -8,12 +8,15 @@ class MeetingRequestException implements Exception {
   final String message;
 }
 
-/// Implement with the registration/comment API when its contract is available.
+/// Shared contract for server-backed and local meeting state.
 abstract class MeetingRepository {
   bool get isRemote => false;
   bool get supportsComments => true;
   Future<MeetingSnapshot> load(MeetingDetail meeting) async => read(meeting);
+  Future<MeetingSnapshot> loadComments(MeetingDetail meeting) async =>
+      read(meeting);
   List<MeetingSnapshot> get createdMeetings;
+  List<MeetingSnapshot> get registrationHistory => const [];
   Future<MeetingSnapshot> create(MeetingDraft draft);
   String get currentUserId;
   MeetingSnapshot read(MeetingDetail meeting);
@@ -41,6 +44,10 @@ class InMemoryMeetingRepository extends MeetingRepository {
     }
   }
   final Map<String, MeetingSnapshot> _meetings = {};
+  @override
+  List<MeetingSnapshot> get registrationHistory => _meetings.values
+      .where((row) => row.registration != MeetingRegistration.notRegistered)
+      .toList();
   int _commentSequence = 0;
   int _createdSequence = 0;
   final DateTime Function() _now;
@@ -58,11 +65,10 @@ class InMemoryMeetingRepository extends MeetingRepository {
       final eligible = _memberships().where(
         (item) =>
             item.id == draft.clubId &&
-            item.status == ClubMembershipStatus.approved &&
-            item.role == ClubRole.leader,
+            item.status == ClubMembershipStatus.approved,
       );
       if (eligible.isEmpty) {
-        throw const MeetingRequestException('해당 동호회의 모임장만 일정을 게시할 수 있어요.');
+        throw const MeetingRequestException('가입 승인된 동호회 회원만 일정을 게시할 수 있어요.');
       }
       club = eligible.first;
     }
@@ -91,7 +97,7 @@ class InMemoryMeetingRepository extends MeetingRepository {
       description: draft.description.trim(),
       summary: '관심사가 같은 이웃과\n함께하는 모임이에요.',
       organizer: '햇살산책',
-      organizerInfo: club == null ? '번개모임 작성자' : '동호회 모임장',
+      organizerInfo: club == null ? '번개모임 작성자' : '동호회 모임 개설자',
     );
     final result = _save(MeetingSnapshot.initial(meeting));
     _createdIds.insert(0, id);

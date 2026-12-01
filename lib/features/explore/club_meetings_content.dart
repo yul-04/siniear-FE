@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../design_system/design_system.dart';
 import 'club_meetings_data.dart';
+import 'meeting_explore_controls.dart';
+import 'club_detail_page.dart';
+import '../meetings/meeting_detail_page.dart';
+import '../meetings/meeting_repository.dart';
 
 class ClubMeetingsContent extends StatelessWidget {
   const ClubMeetingsContent({
@@ -11,16 +15,18 @@ class ClubMeetingsContent extends StatelessWidget {
     required this.onClubSelected,
     required this.onSearch,
     required this.onCreateMeeting,
+    this.repository,
   });
 
   final ClubMeetingsData data;
+  final MeetingRepository? repository;
   final String? selectedClubId;
   final ValueChanged<String?> onClubSelected;
   final VoidCallback onSearch;
   final ValueChanged<ClubMembership> onCreateMeeting;
 
   void _createMeeting(BuildContext context) {
-    final clubs = data.managedClubs;
+    final clubs = data.approvedClubs;
     if (clubs.isEmpty) return;
     onCreateMeeting(
       clubs.firstWhere(
@@ -35,39 +41,10 @@ class ClubMeetingsContent extends StatelessWidget {
     ClubMeeting meeting,
     ClubMembership club,
   ) {
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      backgroundColor: SiniearColors.background,
-      builder: (context) => SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${club.name} · 회원 전용',
-                style: SiniearTypography.formRegular,
-              ),
-              const SizedBox(height: 8),
-              Text(meeting.title, style: SiniearTypography.formMedium),
-              const SizedBox(height: 16),
-              Text(meeting.when, style: SiniearTypography.formRegular),
-              const SizedBox(height: 8),
-              Text(meeting.members, style: SiniearTypography.formRegular),
-              const SizedBox(height: 24),
-              SiniearButton(
-                label: '닫기',
-                formTypography: true,
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-        ),
-      ),
+    MeetingDetailPage.open(
+      context,
+      detailForClubMeeting(meeting, club),
+      repository: repository,
     );
   }
 
@@ -76,7 +53,7 @@ class ClubMeetingsContent extends StatelessWidget {
     final clubs = data.approvedClubs;
     final meetings = data.meetingsFor(selectedClubId);
     final clubsById = {for (final club in clubs) club.id: club};
-    final spacing = data.canCreateMeeting ? 16.0 : 24.0;
+    const spacing = 24.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -133,9 +110,7 @@ class ClubMeetingsContent extends StatelessWidget {
             ),
           ],
         if (data.canCreateMeeting) ...[
-          const SizedBox(height: 16),
-          const Text('모임장 계정 · 일정 작성 가능', style: SiniearTypography.formRegular),
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
           SiniearButton(
             label: '＋ 동호회 모임 만들기',
             formTypography: true,
@@ -200,16 +175,6 @@ class ClubSearchButton extends StatelessWidget {
   const ClubSearchButton({super.key, required this.onPressed});
   final VoidCallback onPressed;
   @override
-  Widget build(BuildContext context) => OutlinedButton(
-    onPressed: onPressed,
-    style: OutlinedButton.styleFrom(
-      minimumSize: const Size(0, 56),
-      padding: const EdgeInsets.all(16),
-      alignment: Alignment.centerLeft,
-      foregroundColor: SiniearColors.navInactive,
-      textStyle: SiniearTypography.formRegular,
-      shape: const RoundedRectangleBorder(borderRadius: SiniearRadii.field),
-    ),
-    child: const Text('다른 동호회 이름이나 관심사 검색'),
-  );
+  Widget build(BuildContext context) =>
+      MeetingExploreSearch(hint: '다른 동호회 이름이나 관심사 검색', onOpen: onPressed);
 }

@@ -78,9 +78,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.text('운영 모임 선택')).dy, 80);
-    expect(tester.getTopLeft(find.text('운영 중인 동호회 1개')).dy, 224);
-    expect(tester.getTopLeft(find.text('산책 · 서울 동작구')).dy, 289);
+    expect(tester.getTopLeft(find.text('동호회 선택')).dy, 80);
+    expect(tester.getTopLeft(find.text('가입한 동호회 2개')).dy, 224);
+    expect(tester.getTopLeft(find.text('산책 · 서울 동작구').first).dy, 289);
     expect(
       tester.getTopLeft(find.widgetWithText(FilledButton, '선택한 동호회로 계속')).dy,
       968,
@@ -93,10 +93,17 @@ void main() {
     screen(tester);
     final key = GlobalKey();
     await tester.pumpWidget(
-      RepaintBoundary(key: key, child: app(const ClubSelectionPage())),
+      RepaintBoundary(
+        key: key,
+        child: app(
+          const ClubSelectionPage(
+            data: ClubMeetingsData(memberships: [], meetings: []),
+          ),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('운영 중인 동호회가 없어요'), findsOneWidget);
+    expect(find.text('가입한 동호회가 없어요'), findsOneWidget);
     expect(find.text('선택한 동호회로 계속'), findsNothing);
     await capture(tester, key, 'club_selection_empty_preview');
     await tester.tap(find.text('번개모임 만들기'));
@@ -152,7 +159,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   test(
-    'Repository rejects ordinary, pending and foreign leaders and rechecks role',
+    'Repository allows approved members and rejects pending and foreign memberships',
     () async {
       var account = ClubMeetingsData.leaderSample;
       final repo = InMemoryMeetingRepository(
@@ -162,10 +169,7 @@ void main() {
       final result = await repo.create(draft('walking'));
       expect(result.meeting.clubId, 'walking');
       expect(result.meeting.clubName, '동작구 걷기 동호회');
-      await expectLater(
-        repo.create(draft('painting')),
-        throwsA(isA<MeetingRequestException>()),
-      );
+      expect((await repo.create(draft('painting'))).meeting.clubId, 'painting');
       await expectLater(
         repo.create(draft('foreign')),
         throwsA(isA<MeetingRequestException>()),
@@ -191,12 +195,9 @@ void main() {
         throwsA(isA<MeetingRequestException>()),
       );
       account = ClubMeetingsData.sample;
-      await expectLater(
-        repo.create(draft('walking')),
-        throwsA(isA<MeetingRequestException>()),
-      );
+      expect((await repo.create(draft('walking'))).meeting.clubId, 'walking');
       expect((await repo.register(result.meeting)).participants, 1);
-      expect(repo.createdMeetings, hasLength(1));
+      expect(repo.createdMeetings, hasLength(3));
     },
   );
   testWidgets(
@@ -224,7 +225,9 @@ void main() {
             .onPressed,
         isNotNull,
       );
-      await tester.pumpWidget(scoped(ClubMeetingsData.sample));
+      await tester.pumpWidget(
+        scoped(const ClubMeetingsData(memberships: [], meetings: [])),
+      );
       await tester.pumpAndSettle();
       expect(
         tester
@@ -234,7 +237,7 @@ void main() {
             .onPressed,
         isNull,
       );
-      expect(find.text('모임장 권한이 없는 동호회예요.'), findsOneWidget);
+      expect(find.text('가입 승인이 필요한 동호회예요.'), findsOneWidget);
       expect(
         tester.widget<TextFormField>(find.byType(TextFormField).first).enabled,
         isFalse,

@@ -9,7 +9,7 @@ void main() {
     () async {
       final repo = ApiMeetingRepository(ApiClient(ApiConfig.fromEnvironment()));
       addTearDown(repo.dispose);
-      await repo.refreshHome();
+      await repo.refresh();
       expect(repo.meetings, isNotEmpty);
       expect(repo.groups, isNotEmpty);
       final detail = await repo.load(repo.meetings.first);

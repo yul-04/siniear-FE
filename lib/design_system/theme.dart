@@ -10,7 +10,7 @@ abstract final class SiniearTheme {
     scaffoldBackgroundColor: SiniearColors.background,
     colorScheme: const ColorScheme.light(
       primary: SiniearColors.primary,
-      onPrimary: SiniearColors.text,
+      onPrimary: SiniearColors.onPrimary,
       secondary: SiniearColors.tint,
       onSecondary: SiniearColors.text,
       surface: SiniearColors.background,
@@ -62,7 +62,10 @@ abstract final class SiniearTheme {
     borderSide: BorderSide(color: SiniearColors.border),
   );
 
-  static final primaryButton = _buttonStyle(SiniearColors.primary);
+  static final primaryButton = _buttonStyle(
+    SiniearColors.primary,
+    foreground: SiniearColors.onPrimary,
+  );
   static final secondaryButton = _buttonStyle(SiniearColors.background)
       .copyWith(
         side: const WidgetStatePropertyAll(
@@ -70,7 +73,10 @@ abstract final class SiniearTheme {
         ),
       );
 
-  static ButtonStyle _buttonStyle(Color background) => ButtonStyle(
+  static ButtonStyle _buttonStyle(
+    Color background, {
+    Color foreground = SiniearColors.text,
+  }) => ButtonStyle(
     backgroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled)
           ? SiniearColors.soft
@@ -79,7 +85,7 @@ abstract final class SiniearTheme {
     foregroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled)
           ? SiniearColors.navInactive
-          : SiniearColors.text,
+          : foreground,
     ),
     textStyle: const WidgetStatePropertyAll(SiniearTypography.medium),
     minimumSize: const WidgetStatePropertyAll(Size(0, 56)),

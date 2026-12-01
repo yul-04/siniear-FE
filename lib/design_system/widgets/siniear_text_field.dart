@@ -20,6 +20,7 @@ class SiniearTextField extends StatelessWidget {
     this.autofillHints,
     this.obscureText = false,
     this.enabled = true,
+    this.readOnly = false,
     this.multiline = false,
     this.maxLength,
     this.helperText,
@@ -44,6 +45,7 @@ class SiniearTextField extends StatelessWidget {
   final Iterable<String>? autofillHints;
   final bool obscureText;
   final bool enabled;
+  final bool readOnly;
   final bool multiline;
   final int? maxLength;
   final String? helperText;
@@ -66,6 +68,7 @@ class SiniearTextField extends StatelessWidget {
           focusNode: focusNode,
           style: SiniearTypography.formRegular,
           enabled: enabled,
+          readOnly: readOnly,
           obscureText: obscureText,
           minLines: multiline ? multilineMinLines : null,
           maxLines: multiline ? null : 1,

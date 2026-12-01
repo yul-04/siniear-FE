@@ -9,17 +9,18 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:siniear_fe/api/api_client.dart';
 import 'package:siniear_fe/api/api_config.dart';
+import 'package:siniear_fe/api/api_search_page.dart';
 import 'package:siniear_fe/api/api_meeting_repository.dart';
 import 'package:siniear_fe/design_system/design_system.dart';
 import 'package:siniear_fe/features/explore/explore_page.dart';
-import 'package:siniear_fe/features/home/home_page.dart';
+import 'package:siniear_fe/features/home/member_home_page.dart';
 import 'package:siniear_fe/features/meetings/meeting_comments.dart';
 import 'package:siniear_fe/features/meetings/meeting_controller.dart';
 import 'package:siniear_fe/features/meetings/meeting_create_page.dart';
 import 'package:siniear_fe/features/meetings/meeting_data.dart';
 import 'package:siniear_fe/features/meetings/meeting_detail_page.dart';
 import 'package:siniear_fe/features/meetings/meeting_draft.dart';
-import 'package:siniear_fe/main.dart';
+import 'package:siniear_fe/app.dart';
 
 ApiConfig config([String account = 'member']) => ApiConfig(
   origin: 'https://example.test/api',
@@ -74,22 +75,58 @@ class Backend {
         request.headers['Authorization'] ==
         'Bearer dev:${ApiConfig.accounts['owner']!.$1}';
     if (request.method == 'GET') {
+      if (path.startsWith('/api/search/')) {
+        final rows = path.endsWith('/groups')
+            ? groups
+            : meetings.where((m) => m['group_id'] == null).toList();
+        return jsonResponse({
+          'items': rows,
+          'next_cursor': null,
+          'total_count': rows.length,
+          'regions': [
+            {'region_code': '11110', 'name': '서울특별시 종로구'},
+          ],
+        });
+      }
+
+      if (path == '/api/me/cards') {
+        return jsonResponse({'items': [], 'next_cursor': null});
+      }
+      if (path.startsWith('/api/seniors/') &&
+          !path.endsWith('/registrations')) {
+        return jsonResponse({
+          'id': path.split('/').last,
+          'version': 1,
+          'nickname': '테스트 회원',
+          'region_code': '11110',
+          'avatar_key': 'default',
+        });
+      }
       if (path == '/api/groups') {
-        return jsonResponse({'items': groups, 'next_cursor': null});
+        // The newer group contract includes the current account's membership.
+        return jsonResponse({
+          'items': [
+            for (final g in groups)
+              {
+                ...g,
+                'my_membership_status':
+                    g['my_membership_status'] ?? (owner ? 'owner' : 'member'),
+              },
+          ],
+          'next_cursor': null,
+        });
       }
       if (path == '/api/meetings') {
         return jsonResponse({'items': meetings, 'next_cursor': null});
-      }
-      if (path.endsWith('/meeting-recommendations')) {
-        return jsonResponse({
-          'items': [meetings.last],
-        });
       }
       if (path.contains('/seniors/') && path.endsWith('/registrations')) {
         return jsonResponse({
           'items': owner ? [] : registrations,
           'next_cursor': null,
         });
+      }
+      if (path.startsWith('/api/meetings/') && path.endsWith('/comments')) {
+        return jsonResponse({'items': [], 'next_cursor': null});
       }
       if (path.startsWith('/api/meetings/')) {
         return jsonResponse(
@@ -258,11 +295,16 @@ void main() {
       final backend = Backend();
       final repo = backend.repo();
       addTearDown(repo.dispose);
-      await repo.refreshHome();
+      await repo.refresh();
       expect(repo.meetings, hasLength(4));
       expect(repo.groups, hasLength(2));
-      expect(repo.myMeetings, hasLength(1));
-      expect(repo.ownedClubs.managedClubs, isEmpty);
+      expect(
+        repo.registrationHistory.where(
+          (r) => r.registration == MeetingRegistration.confirmed,
+        ),
+        hasLength(1),
+      );
+      expect(repo.joinedClubs.managedClubs, isEmpty);
       expect(repo.meetings[1].startAt, DateTime(2026, 11, 23, 10));
       expect(repo.meetings.last.clubId, isNull);
       expect(
@@ -360,6 +402,12 @@ void main() {
       expect(canceled.registration, MeetingRegistration.canceled);
       expect(canceled.participants, 0);
       expect(
+        repo.registrationHistory
+            .singleWhere((row) => row.meeting.id == meeting.id)
+            .registration,
+        MeetingRegistration.canceled,
+      );
+      expect(
         backend.requests
             .firstWhere((r) => r.method == 'DELETE')
             .headers['If-Match'],
@@ -398,7 +446,7 @@ void main() {
     },
   );
   test(
-    'Creates independent and owned group schedules with exact allowed fields',
+    'Creates independent and group schedules for owners and members with exact allowed fields',
     () async {
       final backend = Backend();
       final repo = backend.repo('owner');
@@ -429,7 +477,7 @@ void main() {
       });
       expect(independent['starts_at'], endsWith('+09:00'));
       expect(independent['region_code'], '11110');
-      final groupId = repo.ownedClubs.managedClubs.first.id;
+      final groupId = repo.joinedClubs.managedClubs.first.id;
       await repo.create(draft(groupId));
       final groupBody = jsonDecode(backend.requests.last.body) as Map;
       expect(groupBody.containsKey('region_code'), isFalse);
@@ -437,10 +485,8 @@ void main() {
       final memberRepo = backend.repo();
       addTearDown(memberRepo.dispose);
       await memberRepo.refresh();
-      await expectLater(
-        memberRepo.create(draft(groupId)),
-        throwsA(isA<Exception>()),
-      );
+      await memberRepo.create(draft(groupId));
+      expect(backend.requests.last.url.path, '/api/groups/$groupId/meetings');
     },
   );
   testWidgets(
@@ -452,36 +498,35 @@ void main() {
       addTearDown(repo.dispose);
       await tester.pumpWidget(SiniearApp(meetingRepository: repo));
       await tester.pumpAndSettle();
-      expect(find.text('[테스트] 그룹 없는 독립 모임'), findsOneWidget);
+      expect(find.byType(MemberHomePage), findsOneWidget);
       expect(find.text('아침 공원 산책'), findsNothing);
+      await tester.tap(find.text('모임'));
+      await tester.pumpAndSettle();
+      expect(find.text('내 모임 및 일정'), findsOneWidget);
+      expect(find.byType(ExplorePage), findsNothing);
       await tester.tap(find.text('모임 찾기'));
       await tester.pumpAndSettle();
-      expect(find.byType(ExplorePage), findsOneWidget);
-      expect(find.text('가까운 모임 1개'), findsOneWidget);
+      expect(find.byType(ApiSearchPage), findsOneWidget);
+      expect(find.text('검색 결과 1개'), findsOneWidget);
       expect(
         tester.getTopLeft(find.byType(SiniearFilterRow)).dy,
         lessThan(tester.getTopLeft(find.byType(TextField)).dy),
       );
       await tester.tap(find.widgetWithText(OutlinedButton, '산책'));
       await tester.pumpAndSettle();
-      expect(find.text('관심사 필터 화면을 준비하고 있어요.'), findsOneWidget);
-      expect(find.text('가까운 모임 1개'), findsOneWidget);
+      expect(backend.requests.last.url.path, '/api/search/meetings');
+      expect(backend.requests.last.url.queryParameters['category'], 'walk');
       await tester.tap(find.widgetWithText(OutlinedButton, '동호회'));
       await tester.pumpAndSettle();
-      expect(
-        tester.getTopLeft(find.byType(SiniearFilterRow)).dy,
-        lessThan(tester.getTopLeft(find.text('다른 동호회 이름이나 관심사 검색')).dy),
-      );
-      await tester.tap(find.text('다른 동호회 이름이나 관심사 검색'));
-      await tester.pumpAndSettle();
-      expect(find.text('다른 동호회 검색 화면을 준비하고 있어요.'), findsOneWidget);
+      expect(find.byType(ExplorePage), findsOneWidget);
+      expect(find.text('가입 동호회 모임 보기'), findsNothing);
       final title = find.text('[테스트] 참가 신청 가능한 산책');
       await tester.ensureVisible(title);
       await tester.tap(title);
       await tester.pumpAndSettle();
       expect(find.byType(MeetingDetailPage), findsOneWidget);
       expect(find.widgetWithText(OutlinedButton, '참가 취소'), findsOneWidget);
-      expect(find.byType(MeetingComments), findsNothing);
+      expect(find.byType(MeetingComments), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -497,9 +542,10 @@ void main() {
       expect(find.text('인증 계정을 확인해 주세요.'), findsOneWidget);
       expect(find.text('아침 공원 산책'), findsNothing);
       backend.authError = false;
-      await tester.tap(find.text('다시 불러오기'));
+      await tester.drag(find.byType(ListView).first, const Offset(0, 450));
       await tester.pumpAndSettle();
-      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.text('인증 계정을 확인해 주세요.'), findsNothing);
+      expect(find.byType(MemberHomePage), findsOneWidget);
     },
   );
   testWidgets(
@@ -573,7 +619,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('＋ 동호회 모임 만들기'));
     await tester.pumpAndSettle();
-    expect(find.text('운영 중인 동호회 2개'), findsOneWidget);
+    expect(find.text('가입한 동호회 2개'), findsOneWidget);
     await tester.tap(find.text('선택한 동호회로 계속'));
     await tester.pumpAndSettle();
     expect(find.text('이 동호회의 일정으로 게시돼요.'), findsOneWidget);
@@ -614,7 +660,7 @@ void main() {
       expect(repo.createdMeetings.single.meeting.id, 'created-server-id');
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('가까운 모임 2개'), findsOneWidget);
+      expect(find.text('검색 결과 2개'), findsOneWidget);
       expect(find.text('새 서버 연동 모임'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 
 /// Values from Figma's 신이어 component library.
 abstract final class SiniearColors {
-  static const primary = Color(0xFF1D961B);
+  static const primary = Color(0xFF166534);
+  static const onPrimary = Color(0xFFFFFFFF);
+  static const primaryGradient = Color(0xA6166534);
   static const background = Color(0xFFFFFFFF);
   static const text = Color(0xFF000000);
   static const border = Color(0xFFDDE4DC);
-  static const tint = Color(0xFFEFF8EE);
+  static const tint = Color(0xFFEFF7EF);
   static const soft = Color(0xFFF7F8F6);
   static const navInactive = Color(0xFF818181);
   static const danger = Color(0xFFDC3535);
+  static const destructiveAction = Color(0xFF9F3038);
   static const onDanger = Color(0xFFFFFFFF);
   static const kakao = Color(0xFFFEE500);
 }
@@ -26,6 +29,38 @@ abstract final class SiniearRadii {
 }
 
 abstract final class SiniearTypography {
+  static const cardName = TextStyle(
+    fontFamily: 'IBM Plex Sans KR',
+    fontSize: 16,
+    fontWeight: FontWeight.w400,
+    height: 20 / 16,
+    letterSpacing: 0,
+    color: SiniearColors.text,
+  );
+  static const cardBody = TextStyle(
+    fontFamily: 'IBM Plex Sans KR',
+    fontSize: 12,
+    fontWeight: FontWeight.w300,
+    height: 20 / 12,
+    letterSpacing: 0,
+    color: SiniearColors.text,
+  );
+  static const gradientCardName = TextStyle(
+    fontFamily: 'NanumGothic',
+    fontSize: 16,
+    fontWeight: FontWeight.w400,
+    height: 20 / 16,
+    letterSpacing: 0,
+    color: Color(0xFFF7FCF7),
+  );
+  static const gradientCardBody = TextStyle(
+    fontFamily: 'NanumGothic',
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    height: 20 / 12,
+    letterSpacing: 0,
+    color: Color(0xFFF7FCF7),
+  );
   static const regular = TextStyle(
     fontFamily: 'Pretendard',
     fontSize: 16,

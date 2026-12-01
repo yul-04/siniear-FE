@@ -4,6 +4,7 @@ import '../features/explore/club_meetings_data.dart';
 import '../features/meetings/meeting_data.dart';
 import '../features/meetings/meeting_draft.dart';
 import '../features/meetings/meeting_repository.dart';
+import '../features/auth/activity_region.dart';
 import 'api_client.dart';
 
 DateTime apiKoreaTime(String value) {
@@ -38,12 +39,15 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
   ApiMeetingRepository(this.api);
   final ApiClient api;
   final Map<String, MeetingSnapshot> _cache = {};
+  @override
+  List<MeetingSnapshot> get registrationHistory => _cache.values
+      .where((row) => _registrations.containsKey(row.meeting.id))
+      .toList();
   final Map<String, Map<String, dynamic>> _registrations = {};
   final Map<String, String> _pendingKeys = {};
   final Set<String> _createdIds = {};
   List<Map<String, dynamic>> groups = [];
   List<MeetingDetail> meetings = [];
-  List<MeetingDetail> recommendations = [];
   Future<void>? _refreshing;
   bool _disposed = false;
   void _changed() {
@@ -53,11 +57,12 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
   @override
   bool get isRemote => true;
   @override
-  bool get supportsComments => false;
+  bool get supportsComments => true;
   @override
   String get currentUserId => api.config.seniorId;
-  String regionLabel(String code) =>
-      code == api.config.regionCode ? api.config.regionLabel : '지역 $code';
+  String regionLabel(String code) => code == api.config.regionCode
+      ? api.config.regionLabel
+      : ActivityRegions.forCode(code)?.label ?? '지역 $code';
   Map<String, dynamic>? group(String? id) {
     for (final value in groups) {
       if (value['id'] == id) return value;
@@ -65,15 +70,35 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
     return null;
   }
 
-  ClubMeetingsData get ownedClubs => ClubMeetingsData(
+  void cacheGroup(Map<String, dynamic> value) {
+    groups = [...groups.where((g) => g['id'] != value['id']), value];
+    _changed();
+  }
+
+  /// Public groups and the current account's memberships are different lists.
+  ClubMeetingsData get joinedClubs => ClubMeetingsData(
     memberships: [
       for (final value in groups)
-        if (value['owner_id'] == currentUserId && value['status'] == 'active')
+        if (value['status'] == 'active' &&
+            ([
+                  'owner',
+                  'member',
+                  'pending',
+                ].contains(value['my_membership_status']) ||
+                (currentUserId.isNotEmpty &&
+                    value['owner_id'] == currentUserId)))
           ClubMembership(
             id: value['id'] as String,
             name: value['name'] as String,
             filterLabel: value['name'] as String,
-            role: ClubRole.leader,
+            status: value['my_membership_status'] == 'pending'
+                ? ClubMembershipStatus.pending
+                : ClubMembershipStatus.approved,
+            role:
+                value['owner_id'] == currentUserId ||
+                    value['my_membership_status'] == 'owner'
+                ? ClubRole.leader
+                : ClubRole.member,
             interest: (value['interests'] as List).join(' · '),
             region: regionLabel(value['region_code'] as String),
             description: value['description'] as String,
@@ -111,7 +136,7 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
       description: data['description'] as String,
       summary: data['description'] as String,
       organizer: data['owner_id'] == currentUserId ? '내가 개설한 모임' : '모임 개설자',
-      organizerInfo: data['group_id'] == null ? '번개모임 개설자' : '동호회 모임장',
+      organizerInfo: data['group_id'] == null ? '번개모임 개설자' : '동호회 모임 개설자',
       isStarted: !start.isAfter(koreaNow()),
       startAt: start,
       endAt: end,
@@ -152,6 +177,13 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
     );
   }
 
+  Future<void> refreshGroups() async {
+    final rows = await api.all('groups');
+    if (_disposed) return;
+    groups = rows;
+    _changed();
+  }
+
   Future<void> _refreshIndex() async {
     final rows = await Future.wait([
       api.all('groups'),
@@ -167,27 +199,6 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
     _changed();
   }
 
-  Future<void> refreshHome() async {
-    await refresh();
-    final payload = await api.request(
-      'GET',
-      'seniors/$currentUserId/meeting-recommendations',
-      query: {'limit': '10'},
-    );
-    recommendations = (payload['items'] as List)
-        .map((row) => decodeMeeting(Map<String, dynamic>.from(row as Map)))
-        .toList();
-    for (final meeting in recommendations) {
-      _save(meeting);
-    }
-    _changed();
-  }
-
-  List<MeetingDetail> get myMeetings => [
-    for (final row in _registrations.values)
-      if (row['status'] == 'confirmed' && _cache[row['meeting_id']] != null)
-        _cache[row['meeting_id']]!.meeting,
-  ];
   @override
   MeetingSnapshot read(MeetingDetail meeting) =>
       _cache[meeting.id] ??
@@ -224,10 +235,8 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
     String path = 'meetings';
     if (draft.clubId != null) {
       final club = group(draft.clubId);
-      if (club == null ||
-          club['owner_id'] != currentUserId ||
-          club['status'] != 'active') {
-        throw const MeetingRequestException('운영 중인 동호회의 모임장만 게시할 수 있어요.');
+      if (club == null || club['status'] != 'active') {
+        throw const MeetingRequestException('활동 중인 동호회에만 모임을 게시할 수 있어요.');
       }
       path = 'groups/${draft.clubId}/meetings';
     } else {
@@ -287,18 +296,168 @@ class ApiMeetingRepository extends ChangeNotifier implements MeetingRepository {
     return load(meeting);
   }
 
+  final _joinKeys = <String, String>{};
+  Future<String> requestJoin(String groupId) async {
+    final account = currentUserId;
+    final scope = '$account/$groupId';
+    final key = _joinKeys.putIfAbsent(scope, _requestKey);
+    final data = await api.request(
+      'POST',
+      'groups/$groupId/join-requests',
+      headers: {'Idempotency-Key': key},
+    );
+    if (account != currentUserId) {
+      throw const ApiException('계정이 변경됐어요. 다시 확인해 주세요.');
+    }
+    if (data is! Map ||
+        data['group_id'] != groupId ||
+        data['senior_id'] != account ||
+        !['pending', 'approved'].contains(data['status'])) {
+      throw const ApiException(
+        '가입 신청 결과를 확인하지 못했어요. 다시 확인해 주세요.',
+        uncertain: true,
+      );
+    }
+    _joinKeys.remove(scope);
+    final existing = group(groupId);
+    if (existing != null) {
+      cacheGroup({
+        ...existing,
+        'my_membership_status': data['status'] == 'approved'
+            ? 'member'
+            : 'pending',
+      });
+    }
+    return data['status'] as String;
+  }
+
+  final _commentKeys = <String, String>{};
+  final _commentCommitted = <String>{};
+  MeetingComment _decodeComment(
+    Map<String, dynamic> row,
+    MeetingDetail meeting,
+  ) => MeetingComment(
+    id: row['id'] as String,
+    authorId: row['author_id'] as String,
+    author: row['author_name'] as String,
+    body: row['content'] as String,
+    parentId: row['parent_comment_id'] as String?,
+    isOrganizer: row['author_id'] == meeting.ownerId,
+    edited: row['updated_at'] != row['created_at'],
+  );
+  @override
+  Future<MeetingSnapshot> loadComments(MeetingDetail meeting) async {
+    final account = currentUserId;
+    final roots = await api.all('meetings/${meeting.id}/comments');
+    final replies = await Future.wait([
+      for (final root in roots)
+        if ((root['reply_count'] as int? ?? 0) > 0)
+          api.all('comments/${root['id']}/replies'),
+    ]);
+    if (account != currentUserId) {
+      throw const ApiException('계정이 변경됐어요. 댓글을 다시 불러와 주세요.');
+    }
+    final rows = [...roots, for (final page in replies) ...page];
+    final ids = <String>{};
+    final rootIds = roots.map((r) => r['id']).toSet();
+    final comments = <MeetingComment>[];
+    for (final row in rows) {
+      if (row['meeting_id'] != meeting.id ||
+          row['post_id'] != null ||
+          (row['parent_comment_id'] != null &&
+              !rootIds.contains(row['parent_comment_id']))) {
+        throw const ApiException('이 모임의 댓글인지 확인하지 못했어요.');
+      }
+      final comment = _decodeComment(row, meeting);
+      if (ids.add(comment.id)) comments.add(comment);
+    }
+    final result = read(meeting).copy(comments: comments);
+    _cache[meeting.id] = result;
+    return result;
+  }
+
   @override
   Future<MeetingSnapshot> saveComment(
     MeetingDetail meeting,
     String body, {
     String? id,
     String? parentId,
-  }) async => throw const MeetingRequestException('일정 댓글 API가 제공되지 않습니다.');
+  }) async {
+    final content = body.trim();
+    if (content.isEmpty || content.runes.length > 1000) {
+      throw const MeetingRequestException('댓글은 1~1,000자로 입력해 주세요.');
+    }
+    final account = currentUserId;
+    final operation = '$account/${meeting.id}/$id/$parentId/$content';
+    if (!_commentCommitted.contains(operation)) {
+      final path = id != null
+          ? 'comments/$id'
+          : parentId != null
+          ? 'comments/$parentId/replies'
+          : 'meetings/${meeting.id}/comments';
+      final saved = await api.request(
+        id == null ? 'POST' : 'PATCH',
+        path,
+        body: {'content': content},
+        headers: id == null
+            ? {
+                'Idempotency-Key': _commentKeys.putIfAbsent(
+                  operation,
+                  _requestKey,
+                ),
+              }
+            : null,
+      );
+      if (saved is! Map ||
+          saved['id'] is! String ||
+          saved['meeting_id'] != meeting.id ||
+          saved['post_id'] != null ||
+          saved['author_id'] != account ||
+          saved['content'] != content ||
+          (id != null && saved['id'] != id) ||
+          (id == null && saved['parent_comment_id'] != parentId)) {
+        throw const ApiException(
+          '댓글 저장 결과를 확인하지 못했어요. 다시 시도해 주세요.',
+          uncertain: true,
+        );
+      }
+      if (account != currentUserId) {
+        throw const ApiException('계정이 변경됐어요. 다시 확인해 주세요.');
+      }
+      _commentCommitted.add(operation);
+    }
+    final result = await loadComments(meeting);
+    _commentCommitted.remove(operation);
+    _commentKeys.remove(operation);
+    return result;
+  }
+
   @override
   Future<MeetingSnapshot> deleteComment(
     MeetingDetail meeting,
     String id,
-  ) async => throw const MeetingRequestException('일정 댓글 API가 제공되지 않습니다.');
+  ) async {
+    final operation = '$currentUserId/${meeting.id}/delete/$id';
+    final account = currentUserId;
+    if (!_commentCommitted.contains(operation)) {
+      try {
+        await api.request('DELETE', 'comments/$id');
+      } on ApiException catch (e) {
+        if (e.status != 404) rethrow;
+        final fresh = await loadComments(meeting);
+        if (fresh.comments.any((comment) => comment.id == id)) rethrow;
+        return fresh;
+      }
+      if (account != currentUserId) {
+        throw const ApiException('계정이 변경됐어요. 다시 확인해 주세요.');
+      }
+      _commentCommitted.add(operation);
+    }
+    final result = await loadComments(meeting);
+    _commentCommitted.remove(operation);
+    return result;
+  }
+
   @override
   void dispose() {
     _disposed = true;

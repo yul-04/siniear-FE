@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import '../features/meetings/meeting_repository.dart';
 import 'api_config.dart';
 
@@ -20,11 +21,20 @@ class ApiException extends MeetingRequestException {
 
 class ApiClient {
   ApiClient(
-    this.config, {
+    ApiConfig config, {
     http.Client? client,
     this.timeout = const Duration(seconds: 15),
-  }) : _client = client ?? http.Client();
-  final ApiConfig config;
+    ApiConfig Function()? configProvider,
+    this.onUnauthorized,
+    this.onAuthenticationRejected,
+  }) : _initialConfig = config,
+       _configProvider = configProvider,
+       _client = client ?? http.Client();
+  final ApiConfig _initialConfig;
+  final ApiConfig Function()? _configProvider;
+  final Future<void> Function()? onUnauthorized;
+  final Future<void> Function()? onAuthenticationRejected;
+  ApiConfig get config => _configProvider?.call() ?? _initialConfig;
   final http.Client _client;
   final Duration timeout;
   Uri uri(String path, [Map<String, String>? query]) {
@@ -49,20 +59,40 @@ class ApiClient {
     Map<String, String>? query,
     Map<String, String>? headers,
     Map<String, dynamic>? body,
+    bool authenticated = true,
+    bool retryAuthentication = true,
+    List<int>? fileBytes,
+    String? fileName,
+    String? fileContentType,
+    bool bytesResponse = false,
   }) async {
-    if (config.token.isEmpty || config.seniorId.isEmpty) {
+    if (authenticated && config.token.isEmpty) {
       throw const ApiException('API 인증 계정 설정을 확인해 주세요.', code: 'CONFIG_ERROR');
     }
-    final request = http.Request(method, uri(path, query));
+    final http.BaseRequest request;
+    if (fileBytes != null) {
+      request = http.MultipartRequest(method, uri(path, query))
+        ..files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            fileBytes,
+            filename: fileName ?? 'profile.jpg',
+            contentType: MediaType.parse(fileContentType ?? 'image/jpeg'),
+          ),
+        );
+    } else {
+      final jsonRequest = http.Request(method, uri(path, query));
+      if (body != null) {
+        jsonRequest.headers['Content-Type'] = 'application/json';
+        jsonRequest.body = jsonEncode(body);
+      }
+      request = jsonRequest;
+    }
     request.headers.addAll({
       'Accept': 'application/json',
-      'Authorization': 'Bearer ${config.token}',
+      if (authenticated) 'Authorization': 'Bearer ${config.token}',
       ...?headers,
     });
-    if (body != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(body);
-    }
     http.Response response;
     try {
       response = await (() async => http.Response.fromStream(
@@ -79,6 +109,36 @@ class ApiClient {
         uncertain: method != 'GET',
       );
     }
+    if (response.statusCode == 401 &&
+        authenticated &&
+        retryAuthentication &&
+        onUnauthorized != null) {
+      // A concurrent request may already have renewed the shared session.
+      if (request.headers['Authorization'] == 'Bearer ${config.token}') {
+        await onUnauthorized!();
+      }
+      return this.request(
+        method,
+        path,
+        query: query,
+        headers: headers,
+        body: body,
+        authenticated: true,
+        retryAuthentication: false,
+        fileBytes: fileBytes,
+        fileName: fileName,
+        fileContentType: fileContentType,
+        bytesResponse: bytesResponse,
+      );
+    }
+    if (response.statusCode == 401 && authenticated && !retryAuthentication) {
+      await onAuthenticationRejected?.call();
+    }
+    if (bytesResponse &&
+        response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return response.bodyBytes;
+    }
     dynamic payload;
     if (response.bodyBytes.isNotEmpty) {
       try {
@@ -90,7 +150,9 @@ class ApiClient {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final error = payload is Map ? payload['error'] : null;
       throw ApiException(
-        error is Map && error['message'] is String
+        response.statusCode == 413 && fileBytes != null
+            ? '사진 용량이 서버의 업로드 제한을 넘었어요. 더 작은 사진으로 다시 선택해 주세요.'
+            : error is Map && error['message'] is String
             ? error['message'] as String
             : '서버 요청을 처리하지 못했어요. (HTTP ${response.statusCode})',
         status: response.statusCode,
